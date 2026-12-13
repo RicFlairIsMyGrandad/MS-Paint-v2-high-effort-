@@ -442,15 +442,6 @@ input[type="range"] {
   background: var(--chip);
   outline: 1px solid var(--blue);
 }
-.special-color:after {
-  content: "";
-  width: 4px;
-  height: 4px;
-  position: absolute;
-  background: #fff;
-  transform: rotate(45deg);
-  margin: 12px 0 0 12px;
-}
 .edit-colors {
   min-width: 41px;
   width: 41px;
@@ -1729,7 +1720,25 @@ body.fullscreen .titlebar {
 .color-button { width: 39px; min-width: 39px; padding: 3px 2px; }
 .palette { width: 212px; grid-template-columns: repeat(10, 19px); grid-template-rows: repeat(3, 19px); gap: 2px; margin: 0; }
 .color-chip { width: 19px; height: 19px; border: 1px solid #a0a0a0; border-radius: 0; padding: 1px; box-shadow: inset 0 0 0 1px #fff; }
-.color-chip.special-color { transform: none; margin: 0; }
+.paint-choices {
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-top:4px;
+}
+.paint-choice {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  padding:1px;
+  height:23px;
+  font:600 10px "Segoe UI",Arial,sans-serif;
+  color:#141d2a;
+  white-space:nowrap;
+}
+.paint-choice i {width:19px;height:19px;border:1px solid #a0a0a0;background:var(--chip)}
+.paint-choice:hover i {outline:1px solid var(--blue)}
 .edit-colors { width: 33px; min-width: 33px; font-size: 11px; padding-left: 0; padding-right: 0; }
 .edit-colors:before { width: 24px; height: 28px; }
 .extra-group { width: 133px; min-width: 133px; flex: 0 0 133px; }

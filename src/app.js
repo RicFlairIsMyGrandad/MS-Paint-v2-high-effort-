@@ -116,7 +116,7 @@ export class PaintPlus {
         : [...defaultPrefs.shortcuts];
     this.prefs.favoriteFonts = Array.isArray(settings.preferences?.favoriteFonts) ? settings.preferences.favoriteFonts.filter(font => typeof font === 'string' && font.length < 100).slice(0,200) : [];
     this.prefs.customColors = Array.isArray(settings.preferences?.customColors) ? settings.preferences.customColors.filter(color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)).slice(0,16) : [];
-    this.prefs.paletteColors=Array(8).fill(null);this.prefs.paletteNext=0;
+    this.prefs.paletteColors=Array(10).fill(null);this.prefs.paletteNext=0;
     const shifted=settings.preferences?.shiftShortcuts;
     this.prefs.shiftShortcuts=Array.isArray(shifted)&&shifted.length===10&&shifted.every(action=>tools.includes(action)||Object.hasOwn(extraActions,action))?[...shifted]:[...defaultShiftShortcuts];
     this.prefs.wandTolerance=Math.max(0,Math.min(255,this.prefs.wandTolerance));
@@ -546,7 +546,7 @@ export class PaintPlus {
         this.closeMenu();
     });
     document.querySelector('.palette').addEventListener('contextmenu',event=>{
-      const chip=event.target.closest('.color-chip');if(!chip)return;event.preventDefault();
+      const chip=event.target.closest('.color-chip,.paint-choice');if(!chip)return;event.preventDefault();
       this.paletteTarget=chip.dataset.paletteSlot!==undefined?Number(chip.dataset.paletteSlot):null;
       if(chip.dataset.color){this.choosePaintColor(chip.dataset.color,2);}else {const active=this.activeColor;this.activeColor=2;this.colorDialog();this.activeColor=active;}
     });
@@ -1527,10 +1527,10 @@ export class PaintPlus {
   }
   rememberColor(value, slot=null) {
     if(!/^#[0-9a-f]{6}$/i.test(value))return;value=value.toLowerCase();
-    const colors=Array.from({length:8},(_,index)=>this.prefs.paletteColors?.[index]||null);
-    let index=Number.isInteger(slot)&&slot>=0&&slot<8?slot:colors.indexOf(value);
+    const colors=Array.from({length:10},(_,index)=>this.prefs.paletteColors?.[index]||null);
+    let index=Number.isInteger(slot)&&slot>=0&&slot<colors.length?slot:colors.indexOf(value);
     if(index<0)index=colors.indexOf(null);
-    if(index<0){index=this.prefs.paletteNext||0;this.prefs.paletteNext=(index+1)%8;}
+    if(index<0){index=this.prefs.paletteNext||0;this.prefs.paletteNext=(index+1)%colors.length;}
     colors[index]=value;this.prefs.paletteColors=colors;this.updateColors();this.savePrefs();
   }
   colorDialog(initial = this.activeColor === 1 ? this.color1 : this.color2, apply = null) {

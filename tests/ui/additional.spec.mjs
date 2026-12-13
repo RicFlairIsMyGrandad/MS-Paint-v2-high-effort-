@@ -226,7 +226,7 @@ test("AI on a raster layer replaces alpha rather than covering the old backgroun
     ),
   ).toBe(255);
 });
-test("bundled thumbnails decode and palette ends in exact signature blue", async ({
+test("bundled thumbnails decode and Chr Key retains exact signature blue", async ({
   page,
 }) => {
   await open(page);
@@ -240,7 +240,7 @@ test("bundled thumbnails decode and palette ends in exact signature blue", async
   );
   expect(images).toHaveLength(10);
   expect(images.every((w) => w > 0)).toBe(true);
-  await expect(page.locator(".color-chip").last()).toHaveAttribute(
+  await expect(page.locator(".paint-choice.special-color")).toHaveAttribute(
     "data-color",
     "#1847F1",
   );

@@ -10,6 +10,8 @@
 
 ## Home and Text
 
+- The third palette row has ten custom slots. Below them, Off-white uses RGB 254/254/254, Chr Key uses RGB 24/71/241, and Transp selects transparent paint. Each choice supports primary and secondary clicks.
+
 - The Home ribbon has direct flips and quarter turns, a Shapes dropdown, contextual shape options, width steps and a top-right Settings gear for rulers, gridlines and status. Clipboard shortcuts and context actions remain available. Click a palette swatch for Color 1 or right-click for Color 2.
 - Use **+** beside Shapes to pin two shapes in an optional fourth column. Line and Rectangle are the initial choices. Reopen the picker to change them or remove the column. PaintPlus remembers the pair and whether the column is shown.
 - The red, blue and green Abc icon uses the original Mouse writing atlas. The tool and the supplied handwriting sheets remain intact.

@@ -53,16 +53,7 @@ export const palette = [
   "#99d9ea",
   "#7092be",
   "#c8bfe7",
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  "#1847F1",
+  ...Array(10).fill(null),
 ];
 export function button(action, label, ico, cls = "", title = label) {
   return `<button class="${cls}" data-action="${action}" title="${title}" aria-label="${title}">${ico ? icon(ico) : ""}${label ? `<span>${label}</span>` : ""}</button>`;
@@ -78,7 +69,16 @@ export function layout() {
    <div class="ribbon-group brush-group"><div class="group-content"><div class="brush-split">${button("tool:brush", "", "brush", "brush-button tool-button", "Brush")}${button("brush-menu", "Brushes ▾", null, "brush-menu-button", "Choose brush type")}</div></div><div class="group-label">Brushes</div></div>
    <div class="ribbon-group shapes-group"><div class="group-content"><div class="ribbon-stack shape-options"><label>${icon("pencil", 17)}<select id="outline" title="Shape outline"><option value="solid">Outline</option><option value="none">No outline</option></select></label><label>${icon("fill", 17)}<select id="shape-fill" title="Shape fill"><option value="none">No fill</option><option value="solid">Solid fill</option></select></label></div></div><div class="group-label">Shapes</div><label class="hand-wobble hidden"><input type="checkbox" id="hand-wobble"> Hand-drawn wobble</label></div>
    <div class="ribbon-group size-group"><button class="ribbon-large" data-action="size-menu" title="Line width"><span class="line-sample"><i></i><i></i><i></i></span><span>Size ▾</span></button><div class="steps"><button data-action="thinner" title="Decrease width">−</button><span id="width-label"></span><button data-action="thicker" title="Increase width">+</button></div></div>
-   <div class="ribbon-group colors-group"><div class="group-content"><button data-action="color1" class="color-button selected"><i id="color1-swatch"></i><span>Color<br>1</span></button><button data-action="color2" class="color-button"><i id="color2-swatch"></i><span>Color<br>2</span></button><div class="palette">${palette.map((c,i)=>`<button class="color-chip ${i>=20&&i<28?'custom-color-slot empty-color':''} ${i===28?'transparent-color checkerboard':''} ${i===29?'special-color':''}" ${i>=20&&i<28?`data-palette-slot="${i-20}"`:''} ${i===28?`data-color="transparent"`:c?`data-color="${c}"`:''} style="--chip:${c||'#f4f5f7'}" title="${i===28?'Transparent paint':c||'Choose a custom color'}${i===29?' · Signature blue':''}" aria-label="${i===28?'Transparent paint':c?'Color '+c:'Empty custom color '+(i-19)}"></button>`).join("")}</div>${button("custom-color", "Edit<br>colors", null, "ribbon-large edit-colors")}</div><div class="group-label">Colors</div></div>
+   <div class="ribbon-group colors-group"><div class="group-content"><button data-action="color1" class="color-button selected"><i id="color1-swatch"></i><span>Color<br>1</span></button><button data-action="color2" class="color-button"><i id="color2-swatch"></i><span>Color<br>2</span></button><div class="palette">
+      ${palette.map((color,i)=>color
+        ? `<button class="color-chip" data-color="${color}" style="--chip:${color}" title="${color}" aria-label="Color ${color}"></button>`
+        : `<button class="color-chip custom-color-slot empty-color" data-palette-slot="${i-20}" title="Choose a custom color" aria-label="Empty custom color ${i-19}"></button>`).join("")}
+      <div class="paint-choices">
+        <button class="paint-choice" data-color="#fefefe" title="Off-white · RGB 254, 254, 254">Off-white<i style="--chip:#fefefe"></i></button>
+        <button class="paint-choice special-color" data-color="#1847F1" title="Chr Key · RGB 24, 71, 241">Chr Key<i style="--chip:#1847F1"></i></button>
+        <button class="paint-choice transparent-color" data-color="transparent" title="Transparent paint">Transp<i class="checkerboard"></i></button>
+      </div>
+    </div>${button("custom-color", "Edit<br>colors", null, "ribbon-large edit-colors")}</div><div class="group-label">Colors</div></div>
    <div class="ribbon-group extra-group"><div class="group-content">${button("tool:lettering", "Mouse<br>writing", "lettering", "ribbon-large tool-button", "Mouse lettering")}${button("background-remove", "AI Remove<br>Background", "ai", "ribbon-large ai-button")}</div></div>
    <div class="ribbon-group canvas-dimensions"><label>Width <input id="canvas-width" type="number" min="1" max="16384" value="731" aria-label="Canvas width"></label><label>Height <input id="canvas-height" type="number" min="1" max="16384" value="411" aria-label="Canvas height"></label>${button("apply-canvas-size", "Apply", "resize", "", "Apply canvas dimensions")}<div class="group-label">Canvas · px</div></div><div class="quick-save"><label for="filename">File name:</label><div class="filename-row"><input id="filename" value="Untitled" maxlength="120" aria-label="File name">${button("choose-output", "", "folder", "folder-button", "Choose output folder")}</div><div class="save-row"><select id="export-format" aria-label="Output format"><option value="png">.png</option><option value="jpg">.jpg</option><option value="bmp">.bmp</option><option value="webp">.webp</option><option value="paintplus">.paintplus</option></select>${button("quick-save","Save",null,"primary","Quick Save")}${button("replace","Replace",null,"replace","Overwrite in output folder")}</div><span hidden id="output-folder" title="Choose a folder">Choose output folder</span></div>
    <div class="ribbon-group wand-options hidden"><label>Tolerance <input id="wand-tolerance" type="number" min="0" max="255" value="0" aria-label="Magic wand tolerance"></label><label><input id="wand-contiguous" type="checkbox" checked> Contiguous</label><button popovertarget="wand-help" title="Wand settings and shortcuts">${icon("gear",18)}</button><div id="wand-help" popover>Shift-click adds · Alt-click subtracts<br>Shift + Alt intersects<br>Drag selected pixels to move.<hr><label><input id="wand-merged" type="checkbox"> Sample all layers</label></div><button data-action="wand-invert">Invert selection</button><div class="group-label">Magic wand</div></div>
