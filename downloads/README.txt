@@ -3,15 +3,17 @@
 A local Windows Paint-style editor with layers, assets, editable shapes and text,
 and offline background removal.
 
-**[Download PaintPlus 1.0.10 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.10-x64.exe)**
+**[Download PaintPlus 1.0.11 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.11-x64.exe)**
 
-[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.10-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.10.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
+[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.11-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.11.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
 
-![Running PaintPlus editor](docs/screenshots/packaged-linux.png)
+![Running PaintPlus editor with the optional shape shortcuts](docs/screenshots/shape-shortcuts.png)
+
+[Shape shortcut picker](docs/screenshots/shape-picker.png)
 
 ## Install
 
-1. Download **PaintPlus-Setup-1.0.10-x64.exe** and run it on a 64-bit Windows 10 or
+1. Download **PaintPlus-Setup-1.0.11-x64.exe** and run it on a 64-bit Windows 10 or
    Windows 11 computer. The installer can update an existing PaintPlus installation.
 2. Close PaintPlus before upgrading. Choose the installation folder and complete the wizard. Open PaintPlus from
    the desktop or Start menu shortcut. Node.js, Python and other developer tools
@@ -24,15 +26,18 @@ The portable EXE runs without installation. Both downloads include the AI model
 and runtime. There are no model downloads, online AI calls or telemetry. Uninstall
 preserves projects, source assets and user preferences.
 
-Version 1.0.10 includes the earlier blank-window startup fixes: software rendering
+Version 1.0.11 includes the earlier blank-window startup fixes: software rendering
 on Windows, ASAR-aware resource loading, correct script/WASM types, a visible
 startup error screen and diagnostics at `%APPDATA%\PaintPlus\startup.log`.
-Hosted Windows checks test the exact release downloads. Results are in
-[TESTING.md](docs/TESTING.md); the user's
-Home-edition laptop remains a separate hardware check.
+The [Windows installation and file-opening checks](docs/TESTING.md) passed on Windows Server 2022 and 2025 using the exact installer above.
+
+Installer SHA-256 `2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394ed2a`
 
 ## Editing
 
+- Home puts the two selection tools and Text above four direct transforms. The gear next to Help opens Settings, including Rulers and Status bar.
+- Choose **Aa** to preview typed text. Use the minus and plus buttons beside font size to step through presets. **Flip tail** mirrors a speech bubble tail.
+- The Shapes dropdown sits below the six tools. Its first row ends with both pointing hands. Click **+** beside Shapes to add two one-click shortcuts. Choose the top and bottom shapes, then Add column. Use **+** again to change them or remove the column.
 - Zoom uses only Paint's eleven fixed levels (12.5% through 800%). Image pixels
   stay sharp and selection handles keep a constant screen size. Top and side rulers
   align with canvas pixels at every level and while scrolling.
@@ -42,8 +47,7 @@ Home-edition laptop remains a separate hardware check.
   its own size; width changes do not add undo steps. Enter commits the shape.
 - Drag a text box and type directly on the canvas. The Text ribbon controls
   formatting, line spacing, independent horizontal/vertical bubble padding and
-  an optional rounded speech bubble. Background has three exclusive checkboxes: Transparent, White
-  (RGB 254/255/255), and Custom; text-colour changes preserve its fill. Select
+  an optional rounded speech bubble. Choose Transparent or White (RGB 254/255/255). Text-colour changes preserve the fill. Select
   words to change their font, point size, colour and style independently; Ctrl+A
   in the box formats all text. Font favorites stay pinned. Seven font families, including the original Grade Wobble approximation, are
   bundled alongside the fonts installed on your computer. Finished
@@ -53,7 +57,7 @@ Home-edition laptop remains a separate hardware check.
   dropdown and supports typing custom values. Ctrl+Enter ends typing; Enter or
   clicking outside confirms the selection as raster pixels. Save a project
   before confirmation to keep text editable.
-- Rectangle, free-form and magic wand selection buttons sit side by side.
+- The wand is in the tool grid beside Fill.
   Choosing a tool confirms/deselects the current area; scrollbars and scrolling
   retain it. The colour picker returns to the previous tool after sampling. **8** toggles exact
   Color-2 transparency. Ctrl+A still selects all. Default Paint behavior commits
@@ -72,7 +76,7 @@ Home-edition laptop remains a separate hardware check.
   a palette swatch sets Color 2.
 - Photo resizing uses original-source Lanczos filtering in the preview and output. Nearest neighbour remains available for pixel art. A scrolled paste starts at the visible canvas corner.
 - Shift-click layer rows to select a range, or Ctrl-click individual layers, then
-  choose Group (Ctrl+G). Painted pixels and inserted objects move together. Grey
+  choose Group (Ctrl+G). Double-click the group header to rename it. Painted pixels and inserted objects move together. Grey
   group headers activate all members; indented child rows activate individual
   layers. Clicking a layer or group does not pre-select canvas content and keeps
   your current tool selected. After choosing a group header, choose Select or Free-form Select to
@@ -87,8 +91,8 @@ Home-edition laptop remains a separate hardware check.
 - Edit Colors uses the classic two-pane layout with 48 basic swatches, 16
   saved custom slots, hue/saturation and luminance controls, and synchronized
   RGB/HSL fields. The luminance ramp and arrow both drag. The bottom ribbon
-  row has eight session-only slots (empty RGB 244/245/247 with an X),
-  checkerboard transparent paint in slot nine, and fixed RGB 24/71/241 in slot ten.
+  row has ten session-only slots (empty RGB 244/245/247 with an X).
+  Beneath it, Off-white is RGB 254/254/254, Chr Key is RGB 24/71/241, and Transp is transparent paint.
   Click a blank slot to define it. OK applies and saves the colour to the ribbon;
   Add to Custom Colors saves both dialog and ribbon slots. The ribbon slots
   reset on restart; the dialog's separate sixteen custom slots remain saved. Cancel preserves the current paint colour.
@@ -97,7 +101,7 @@ Home-edition laptop remains a separate hardware check.
   Selecting transparent Color 2 disables its old RGB layer key. Settings chooses
   alpha-preserving PNG/WebP exports or a white matte; projects retain original RGBA.
 - Magic wand offers tolerance 0–255, contiguous/all matches, active/all-layer
-  sampling and New/Add/Subtract/Intersect. Its options appear only after selecting
+  sampling and keyboard modifiers. Open the wand gear to sample all layers. Its options appear only after selecting
   an area, at the far right of Home; earlier groups retain their positions and
   tolerance displays all three digits. Shift adds, Alt subtracts, Shift+Alt
   intersects; Invert is in its options. Move/resize/rotate or Delete masked pixels
@@ -152,13 +156,12 @@ Home-edition laptop remains a separate hardware check.
 - AI Remove Background runs the bundled U2NetP model locally on CPU. The refinement
   panel allows canvas zoom, recoverable threshold adjustment, hard edges and
   adjustable softness. Complex subjects may still need manual cleanup.
-- Quick Save uses the filename, format and remembered folder; filename collisions
-  produce numbered files. PNG/WebP follow the transparency export setting; JPEG/BMP use a white matte.
+- Quick Save remembers its output folder independently of asset imports. Blue Save numbers filename collisions. Red Replace overwrites the named file in that folder. PNG/WebP follow the transparency export setting; JPEG/BMP use a white matte.
   Copy preserves original selected colors and uses Color 2 to matte genuine alpha
   for applications such as MS Paint. Save **.paintplus** for editable layers,
   source images, text, shape geometry and groups.
 
-[Release notes and issue-by-issue results](docs/RELEASE-1.0.10.md) ·
+[Release notes and editing changes](docs/RELEASE-1.0.11.md) ·
 [Known limitations](docs/LIMITATIONS.md) · [Test evidence](docs/TESTING.md)
 
 The toolbar icons are original refined SVGs and the painters palette logo is generated

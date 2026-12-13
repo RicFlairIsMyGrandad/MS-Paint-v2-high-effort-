@@ -1,4 +1,4 @@
-# Remaining limitations — 1.0.10
+# Remaining limitations — 1.0.11
 
 These are differences or unverified areas, rather than completed acceptance claims.
 
@@ -58,8 +58,8 @@ These are differences or unverified areas, rather than completed acceptance clai
   converts it to pixels; save an editable project beforehand. Bubble corners retain their pixel radius; new text bubbles have smaller tails,
   width/attachment sliders and a draggable tip below the body (up to 1,024px
   beyond its edges). Older projects keep their legacy tails until adjusted.
-  New text backgrounds use Transparent, White (RGB 254/255/255), or Custom;
-  horizontal/vertical bubble padding are independent. Older Color-2-following
+  New text backgrounds use Transparent or White (RGB 254/255/255). Existing custom fills remain readable. The separate palette Off-white is RGB 254/254/254.
+  Horizontal and vertical bubble padding are independent. Older Color-2-following
   boxes retain that behavior until a new background option is chosen. Keyed
   layer mode still hides fills matching Color 2 on upper layers; choose alpha
   layer mode to retain those colours. Shadows follow the silhouette. The generic callout
@@ -99,7 +99,7 @@ original artwork; it is not a screenshot mockup.
   layer can now contain real alpha when explicitly painted with transparency.
   PNG/WebP can preserve it or use the chosen white matte; JPEG/BMP use white.
   Project files preserve RGBA regardless of this image-export preference.
-- **Custom palette:** Eight ribbon slots are session-only. The dialog retains its
+- **Custom palette:** Ten ribbon slots are session-only. The dialog retains its
   separate sixteen saved slots. Colour 1/2 transparent paint choices are session
   state, except transparent Color 2 is also stored in projects because it changes
   layer-key compositing. Opening earlier projects defaults that field to false.
@@ -111,7 +111,7 @@ original artwork; it is not a screenshot mockup.
   automatic font training or a font-creation UI in this version. The font can be
   used in PaintPlus and installed separately from its TTF download.
 
-- **Mouse writing (1.0.10):** The dedicated tool uses the user's actual 95-character,
+- **Mouse writing (1.0.11):** The dedicated tool uses the user's actual 95-character,
   285-variant pixel sample set, independent of the earlier Grade Wobble outline
   approximation. Each box uses one colour/size. It does not infer connected word
   shapes or generate missing glyphs; missing characters are listed and displayed

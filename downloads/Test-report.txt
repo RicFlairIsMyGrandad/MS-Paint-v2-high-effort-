@@ -1,81 +1,27 @@
-# Validation of PaintPlus 1.0.10
+# PaintPlus 1.0.11 validation
 
-All 162 core tests and 175 browser workflows pass locally and on both hosted
-Windows runners. No UI cases are skipped, flaky or unexpected. The copied,
-packaged Linux application also passes all new and retained native checks.
+The release source is recorded in the versioned packaging integrity report. The test tools use real canvas pixels and application processes.
 
-During simultaneous Linux packaging, the 100-stroke UI stress case exceeded its
-45-second timeout once. The final complete browser suite was rerun after packaging
-with that same timeout and no retries. The stress case passed in that run.
+## Local checks
 
-The new coverage checks that wand controls stay hidden until an area is selected,
-appear last on the far right of Home without moving earlier groups, show all
-three tolerance digits, and hide on deselection. Pointer edge/corner resizing,
-Undo/Redo and normal UI refreshes preserve manually typed canvas dimensions;
-status reports actual dimensions. At 1024px and 1280px widths, Mouse writing, AI
-Remove Background and Settings remain accessible in the scrollable Home ribbon.
-The canvas properties dialog has independent
-fields and applies its own entered values.
+- All 162 core tests passed. The core suite exercises raster editing, source alpha, resampling, selection geometry, history, text, file resources and lettering.
+- All 186 browser workflows passed with no skips or retries. Browser tests cover the editor in Chromium. The release-specific cases in tests/ui/release-11.spec.mjs include a red-to-blue background change with a half-alpha green edge. With a 20 × 20 source resized to 12 × 12, confirmation preserves the selected composite and leaves alpha 128. Changing the background to blue yields RGBA (0, 128, 127, 255). The same fixture run with the 1.0.10 editor modules from 2e3bdf5 instead stored an opaque (127, 128, 0, 255) pixel that stayed unchanged over blue. This deterministic fixture isolates post-inference compositing. The offline model runs separately in packaged QA.
+- Other release cases cover group naming and file input, first-insertion transparency, palette buttons, preset font sizes, mixed-size text, mirrored tails, the compact ribbon, scrolled paste expansion, stationary canvas preview and direct transforms. The palette test writes the tenth custom slot, checks primary and secondary paint choices and verifies exact Off-white and Chr Key RGB values.
+- The packaged Linux app ran from a copied installation in a path containing spaces and Unicode. It reported no renderer errors or external HTTP requests. The screenshots in docs/screenshots/packaged-linux.png and docs/screenshots/shape-shortcuts.png show the standard and expanded tool grids. A separate restart with the same profile confirmed that both pinned shapes returned.
+- The original sample atlas remains unchanged. Its SHA-256 is `7fe1521b8a7e806edc23ed2d29e84404c39268e34be3793ac03808f5ed29053e`.
 
-Mouse writing tests exercise the actual supplied PNG-derived atlas: 95 sampled
-characters and 285 variants. Alpha extraction removes template guides without
-curve fitting, native-size rendering retains each alpha sample, and 2x scaling
-duplicates pixels without smoothing. Native desktop keyboard tests include
-multiline entry, Enter, Backspace and deletion. Negative spacing, chosen colour,
-size, stable character choices, Shuffle of both variants and 0–X lifts, and exact
-Shuffle Undo/Redo are checked. Projects retain the actual atlas, text, choices
-and pixels; local import rejects blank/resized/malformed samples. Existing
-brush, layer/group, text, alpha, ruler, save/export and offline AI tests remain.
+## Desktop file checks
 
-## Exact downloadable Windows executables
+tools/file-open-qa.mjs opens the packaged editor with a temporary profile. It uses separate import and save folders, saves a grouped project with a red raster and a blue editable object, checks numbered saves and overwrites a PNG with changed pixels. The normal open test supplies the selected file through the native dialog response. Two additional processes receive actual project and PNG file paths. Assertions check the display canvas, layer names, object data and PNG filename. The Windows job checks the registered shell commands. These tests exercise executable launches without clicking through Explorer or changing the default PNG viewer.
 
-[Workflow run 39351224677](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/39351224677) validates source `726ff90d98006ed64ce09a1f60e90136559b9cbf`.
-Both jobs install the exact checksummed Setup candidate, verify its shortcuts
-and project association, launch and exercise the installed application, launch
-the exact Portable candidate, then uninstall while retaining a user project.
+## Windows release checks
 
-| Runner | OS/kernel | Core tests | UI workflows | Install/app/portable/uninstall |
-| --- | --- | --- | --- | --- |
-| windows-2022 | Windows Server 2022 Datacenter 10.0.20348 | 162 | 175 | Passed |
-| windows-latest | Windows Server 2025 Datacenter 10.0.26100 | 162 | 175 | Passed |
+[GitHub Actions run 49157749374](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49157749374) tested application revision `bfd150eab5f0fa48d96b07c9161f611ab62254d3` on Windows Server 2022 and 2025. Each runner passed 162 core tests and 186 UI tests. Both installed the release candidate, opened the image and project fixtures in the installed app, checked the shell registrations and shortcuts, ran the portable build and verified that uninstall preserved the project.
 
-Installed app tests also launch a copied ASAR from a path containing spaces and
-Unicode, exercise native clipboard and system fonts, save PNG/project files,
-check collision handling, and run the bundled offline AI model. All new lettering,
-Shuffle, wand and typed-canvas-field checks run inside the installed ASAR.
-Both Windows font catalogs use GDI. Renderer errors and external HTTP requests
-are empty. GPU compositing is disabled for Windows startup compatibility.
+The 104,541,823-byte installer `PaintPlus-Setup-1.0.11-x64.exe` has SHA-256 `2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394ed2a`. The [evidence summary](windows-test-evidence.json) identifies the tested binaries and links to the run. The [package integrity report](packaging-integrity-1.0.11.json) covers the Setup and portable payloads.
 
-Both EXE archives and the portable inner archive pass integrity checks. Setup,
-Portable and the tested Linux build contain the same application ASAR. The model
-and seven existing outline-font resources are checked, along with the actual
-user glyph data in the compiled application. The pixel atlas has 95 characters
-and 285 variants; its source checksum and extraction provenance are included.
+[Windows screenshot](screenshots/packaged-windows.png) · [Full ribbon with two shape shortcuts](screenshots/shape-shortcuts.png) · [Shape chooser](screenshots/shape-picker.png)
 
-Exact tested executable SHA-256 values:
+## Scope
 
-- `PaintPlus-Setup-1.0.10-x64.exe`: `6575553481a93adadf56595488c0d72fd3b5d76871ed49b8e9d04b53b06ee69e`
-- `PaintPlus-Portable-1.0.10-x64.exe`: `127f9b3f5f5f00e7ef5123e50d026b3f4435e551fab23d053ef7c5edb6ee9666`
-
-Per-runner results/logs are in docs/windows-ci. windows-test-evidence.json records
-the source, run and tested EXE hashes. packaging-integrity-1.0.10.json records the
-archive/ASAR/model/font/pixel-atlas checks. Screenshots come from the running
-packaged application, including its Lettering ribbon. Public downloads are fetched
-and checked against the published manifest before delivery; the source ZIP CRC,
-source bytes and PNG/font/PDF files are verified.
-
-## Remaining boundaries
-
-Mouse writing uses the supplied individual glyphs with one size/colour per box.
-It does not infer joined word shapes or invent missing characters. Unsupported
-characters show a placeholder and a ribbon notice. Fractional enlargement or
-reduction changes the pixel pattern; whole-number enlargement preserves it most
-faithfully. Confirming a box to raster pixels ends its text editability; save an
-editable project while the box is still editable to retain it. The earlier
-Grade Wobble outline approximation remains a separate normal Text font.
-
-Wand feathering/Refine Edge and subject recognition remain unimplemented. See
-LIMITATIONS.md for other boundaries. Hosted Windows Server checks do not establish
-behavior on the user's particular Windows 10 Home or Windows 11 Home hardware.
-High DPI, multiple displays, touch/stylus and long hardware sessions remain
-unverified there. The installer is unsigned.
+The installer is unsigned. Hosted checks do not establish SmartScreen reputation, behavior on a specific home PC, or compatibility with every installed font, monitor scale or third-party file association.
