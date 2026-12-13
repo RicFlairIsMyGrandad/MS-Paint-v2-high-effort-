@@ -1953,7 +1953,7 @@ body.fullscreen .titlebar {
 .tools-group .tool-grid {grid-template-columns:repeat(3,34px);grid-template-rows:32px 32px;margin:0 0 2px}
 .tool-grid button {width:33px;height:32px;padding:2px}
 .tool-grid svg {width:26px;height:26px}
-#shapes-menu {width:100%;height:21px;border:1px solid #bdcedd;border-radius:4px;background:white;anchor-name:--shapes}
+#shapes-menu {width:100%;height:17px;padding:0;line-height:15px;font-size:11px;border:1px solid #bdcedd;border-radius:4px;background:white;anchor-name:--shapes}
 #shapes-popup,#wand-help {margin:0;inset:auto;top:anchor(bottom);left:anchor(left);padding:9px;background:white;border:1px solid #b1c6da;border-radius:6px;box-shadow:0 5px 16px #16325329}
 #shapes-popup {position-anchor:--shapes;grid-template-columns:repeat(7,36px);grid-auto-rows:36px;grid-template-rows:none;width:auto;height:auto}
 #shapes-popup:not(:popover-open){display:none}
@@ -2002,8 +2002,8 @@ body.fullscreen .titlebar {
 .text-highlight {position:absolute;pointer-events:none;z-index:20}
 #text-content::selection,#text-content *::selection {background:transparent;color:transparent}
 
-.shape-launchers {display:flex;gap:3px}
-.shape-launchers [data-action=shape-shortcuts] {flex:0 0 22px;height:21px;border:1px solid #bdcedd;border-radius:4px;background:white;color:#086fcf;font-size:17px;font-weight:600;line-height:1;padding:0}
+.shape-launchers {display:flex;gap:3px;margin-top:5px}
+.shape-launchers [data-action=shape-shortcuts] {flex:0 0 22px;height:17px;border:1px solid #bdcedd;border-radius:4px;background:white;color:#086fcf;font-size:15px;font-weight:600;line-height:1;padding:0}
 .shape-launchers [data-action=shape-shortcuts]:hover {background:#dceeff}
 .ribbon .tools-group.has-pins {width:160px;flex-basis:160px}
 .has-pins .tool-grid {grid-template-columns:repeat(4,34px)}
