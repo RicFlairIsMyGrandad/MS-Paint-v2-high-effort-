@@ -1,0 +1,9 @@
+{
+  "run": "49131360190",
+  "source": "2c09d2e16f57e91e6a1d2e90194784d0333dbc2a",
+  "platform": "win32",
+  "architecture": "x64",
+  "os": "Windows Server 2022 Datacenter",
+  "release": "10.0.20348",
+  "node": "v24.23.0"
+}
