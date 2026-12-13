@@ -219,3 +219,24 @@ test('two optional shapes persist, draw in one click and can be changed or remov
   await page.click('#shapes-menu');
   await expect(page.locator('#shapes-popup [data-shape=heart]')).toBeVisible();
 });
+
+test('all ten custom slots work independently of Off-white, Chr Key and Transp',async({page})=>{
+  const choices=page.locator('.paint-choices button');
+  await expect(choices).toHaveText(['Off-white','Chr Key','Transp']);
+  const custom=page.locator('[data-palette-slot]');
+  await expect(custom).toHaveCount(10);
+  const last=await custom.last().boundingBox();
+  expect((await choices.first().boundingBox()).y).toBeGreaterThan(last.y+last.height);
+  await custom.last().click();
+  await page.fill('#color-r','15');await page.fill('#color-g','25');await page.fill('#color-b','35');
+  await page.click('#colors-ok');
+  await expect(custom.last()).toHaveAttribute('data-color','#0f1923');
+  await page.click('[data-action=color2]');
+  await page.getByText('Off-white',{exact:true}).click();
+  await page.getByText('Chr Key',{exact:true}).click({button:'right'});
+  expect(await page.evaluate(()=>[paintplus.color1,paintplus.color2])).toEqual(['#fefefe','#1847F1']);
+  await page.getByText('Transp',{exact:true}).click({button:'right'});
+  expect(await page.evaluate(()=>paintplus.color2Transparent)).toBe(true);
+  await page.getByText('Off-white',{exact:true}).click({button:'right'});
+  expect(await page.evaluate(()=>[paintplus.color2,paintplus.color2Transparent])).toEqual(['#fefefe',false]);
+});
