@@ -1,6 +1,6 @@
 {
-  "uninstallEntryRemoved": true,
+  "applicationRemoved": true,
   "shippedHelperRemoved": true,
-  "userProjectPreserved": true,
-  "applicationRemoved": true
+  "uninstallEntryRemoved": true,
+  "userProjectPreserved": true
 }

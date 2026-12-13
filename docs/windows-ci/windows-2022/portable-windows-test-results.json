@@ -1,5 +1,5 @@
 {
-  "version": "1.0.10",
+  "version": "1.0.11",
   "portableLauncher": true,
   "clipboardOK": true,
   "aiInferenceOK": true,
@@ -16,7 +16,7 @@
     "path": "\\tmp\\paintplus-native-smoke\\PaintPlus-project-smoke.paintplus",
     "name": "PaintPlus-project-smoke.paintplus"
   },
-  "projectBytes": 107714,
+  "projectBytes": 107730,
   "protocol": "paintplus:",
   "aiModel": true
 }
