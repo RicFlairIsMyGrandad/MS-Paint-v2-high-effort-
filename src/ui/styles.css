@@ -2001,3 +2001,16 @@ body.fullscreen .titlebar {
 #flip-tail {background:#e5f1ff;border-radius:4px;padding:3px}
 .text-highlight {position:absolute;pointer-events:none;z-index:20}
 #text-content::selection,#text-content *::selection {background:transparent;color:transparent}
+
+.shape-launchers {display:flex;gap:3px}
+.shape-launchers [data-action=shape-shortcuts] {flex:0 0 22px;height:21px;border:1px solid #bdcedd;border-radius:4px;background:white;color:#086fcf;font-size:17px;font-weight:600;line-height:1;padding:0}
+.shape-launchers [data-action=shape-shortcuts]:hover {background:#dceeff}
+.ribbon .tools-group.has-pins {width:160px;flex-basis:160px}
+.has-pins .tool-grid {grid-template-columns:repeat(4,34px)}
+.tool-grid .pinned-shape {grid-column:4;color:#096dcf;border-left:1px solid #d5e0eb}
+.tool-grid .pinned-shape:nth-last-child(2) {grid-row:1}
+.tool-grid .pinned-shape:last-child {grid-row:2}
+.dialog:has(.pin-row) {width:368px;min-width:0}
+.pin-row {display:grid;grid-template-columns:56px 32px 1fr;align-items:center;margin:10px 0}
+.pin-row span {color:#096dcf;display:flex}
+.pin-row select {height:29px;padding:3px 6px}

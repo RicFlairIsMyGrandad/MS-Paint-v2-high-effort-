@@ -11,6 +11,7 @@
 ## Home and Text
 
 - The Home ribbon has direct flips and quarter turns, a Shapes dropdown, contextual shape options, width steps and a top-right Settings gear for rulers, gridlines and status. Clipboard shortcuts and context actions remain available. Click a palette swatch for Color 1 or right-click for Color 2.
+- Use **+** beside Shapes to pin two shapes in an optional fourth column. Line and Rectangle are the initial choices. Reopen the picker to change them or remove the column. PaintPlus remembers the pair and whether the column is shown.
 - The red, blue and green Abc icon uses the original Mouse writing atlas. The tool and the supplied handwriting sheets remain intact.
 - Font names preview in their own faces. Choose Aa to type a larger sample. Font size buttons follow the list of presets. Direct typing accepts intermediate sizes.
 - Speech bubble, Shadow, Transparent and White sit together. Flip tail mirrors the attachment and tip. Text selection and caret rendering use the measured rows and runs used to draw the text.

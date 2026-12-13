@@ -1,6 +1,6 @@
 import "./ui/styles.css";
 import { layout, labels, tools, button } from "./ui/layout.js";
-import { icon } from "./ui/icons.js";
+import { icon, shapeIcon, shapeNames } from "./ui/icons.js";
 import { PaintDocument, createLayer, drawObject, drawLayer, id, snapQuarterTurn } from "./core/document.js";
 import { canvas, cloneCanvas, bmpBytes, colorKey } from "./core/raster.js";
 import { serialize, deserialize, imageCanvas } from "./core/project.js";
@@ -24,6 +24,7 @@ const defaultPrefs = {
   aspectLock: true,
   transparentSelection: false,
   handWobble:false,
+  showShapeShortcuts:false,
   rulers: true,
   statusBar: true,
   grid: false,
@@ -104,6 +105,9 @@ export class PaintPlus {
     for (const [key, value] of Object.entries(settings.preferences || {})) {
       if (typeof value === typeof defaultPrefs[key] && !Array.isArray(value) && (typeof value !== "number" || Number.isFinite(value))) this.prefs[key] = value;
     }
+    const pins=settings.preferences?.shapeShortcuts;
+    this.prefs.shapeShortcuts = Array.isArray(pins) && pins.length===2 &&
+      pins[0]!==pins[1] && pins.every(name=>shapeNames.includes(name)) ? [...pins] : ['line','rectangle'];
     const savedShortcuts = settings.preferences?.shortcuts;
     this.prefs.shortcuts = Array.isArray(savedShortcuts) ? savedShortcuts.map(tool => tool === "crop" ? "transparent" : tool) : null;
     this.prefs.shortcuts =
@@ -130,6 +134,7 @@ export class PaintPlus {
     this.textEditor = new TextEditor(this);
     this.letteringEditor = new LetteringEditor(this);
     this.bind();
+    this.renderShapeShortcuts();
     this.applyPrefs();
     this.changedUI();
     window.desktop?.onProject(async file => {
@@ -440,6 +445,53 @@ export class PaintPlus {
     const shifted=!!this.shiftShortcutsActive,mapping=shifted?this.prefs.shiftShortcuts:this.prefs.shortcuts;
     document.getElementById('shortcut-heading').textContent=shifted?'Shift + number shortcuts':'Number shortcuts · hold Shift for more';
     document.querySelector('#shortcut-table').innerHTML=mapping.map((action,i)=>`<div class="shortcut-cell" title="${this.escape(extraActions[action]||labels[action]||action)}"><b>${shifted?'⇧':''}${i}</b><span>${this.escape(extraActions[action]||labels[action]||action)}</span></div>`).join('');
+  }
+  shapeLabel(name) {
+    const labels={handLine:'Pointing hand line',handCurve:'Pointing hand curve',rounded:'Rounded rectangle',
+      star4:'Four-point star',star5:'Five-point star',star6:'Six-point star'};
+    return labels[name] || name.replace(/([A-Z])/g,' $1').replace(/^./, c=>c.toUpperCase());
+  }
+  renderShapeShortcuts() {
+    const grid=document.querySelector('.tool-grid');
+    grid.querySelectorAll('.pinned-shape').forEach(button=>button.remove());
+    grid.closest('.tools-group').classList.toggle('has-pins',this.prefs.showShapeShortcuts);
+    if(!this.prefs.showShapeShortcuts)return;
+    for(const shape of this.prefs.shapeShortcuts){
+      const pin=document.createElement('button');
+      pin.className='pinned-shape';
+      pin.dataset.shape=shape;
+      pin.title=this.shapeLabel(shape);
+      pin.setAttribute('aria-label',pin.title);
+      pin.innerHTML=shapeIcon(shape);
+      grid.append(pin);
+    }
+  }
+  shapeShortcutDialog() {
+    const options=shapeNames.map(name=>`<option value="${name}">${this.shapeLabel(name)}</option>`).join('');
+    const rows=['Top','Bottom'].map(label=>`<label class="pin-row">${label}<span></span><select aria-label="${label} shape">${options}</select></label>`).join('');
+    const apply=async enabled=>{
+      this.prefs.showShapeShortcuts=enabled;
+      if(enabled)this.prefs.shapeShortcuts=fields.map(field=>field.value);
+      this.renderShapeShortcuts();
+      this.updateTools();
+      this.closeDialog();
+      await this.savePrefs();
+    };
+    const dialog=this.dialog('Shape shortcuts',`<p>Pin two shapes beside the six tools on Home.</p>${rows}`,[
+      ...(this.prefs.showShapeShortcuts?[{label:'Remove column',run:()=>apply(false)}]:[]),
+      {label:'Cancel',run:()=>this.closeDialog()},
+      {label:this.prefs.showShapeShortcuts?'Save changes':'Add column',primary:true,run:()=>apply(true)}
+    ]);
+    const fields=[...dialog.querySelectorAll('select')];
+    const refresh=()=>fields.forEach((field,i)=>{
+      field.previousElementSibling.innerHTML=shapeIcon(field.value);
+      for(const option of field.options)option.disabled=option.value===fields[1-i].value;
+    });
+    fields.forEach((field,i)=>{
+      field.value=this.prefs.shapeShortcuts[i];
+      field.onchange=refresh;
+    });
+    refresh();
   }
   bind() {
     this.prefs.wandMode='new';
@@ -1171,6 +1223,7 @@ export class PaintPlus {
         else this.toast("Ctrl-click layers to group them. Double-click a group heading to rename it.");
         break;
       }
+      case "shape-shortcuts": return this.shapeShortcutDialog();
       case "new-layer":
         this.finishSelection();
         doc.addLayer();

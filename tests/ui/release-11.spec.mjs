@@ -180,3 +180,42 @@ test('selection artwork has even centres and the Text outline fits inside its vi
   });
   expect(Math.min(...margins)).toBeGreaterThan(1);
 });
+
+test('two optional shapes persist, draw in one click and can be changed or removed',async({page})=>{
+  const original=()=>page.locator('.tool-grid .tool-button').evaluateAll(buttons=>buttons.map(button=>{
+    const rect=button.getBoundingClientRect();
+    return [button.dataset.action,rect.x,rect.y];
+  }));
+  const six=await original();
+  expect(six).toHaveLength(6);
+  const settings=page.getByRole('button',{name:'Customize shape shortcuts'});
+  const pins=page.locator('.tool-grid .pinned-shape');
+  await expect(pins).toHaveCount(0);
+  await settings.click();
+  await expect(page.getByLabel('Top shape')).toHaveValue('line');
+  await expect(page.getByLabel('Bottom shape')).toHaveValue('rectangle');
+  await page.getByText('Add column',{exact:true}).click();
+  expect(await original()).toEqual(six);
+  await page.reload();
+  await expect(pins).toHaveCount(2);
+  const top=await pins.first().boundingBox(),bottom=await pins.last().boundingBox();
+  expect(top.x).toEqual(bottom.x);
+  expect(top.x).toBeGreaterThan(six[2][1]);
+  await pins.last().click();
+  const box=await page.locator('#display').boundingBox();
+  await page.mouse.move(box.x+50,box.y+55);await page.mouse.down();
+  await page.mouse.move(box.x+175,box.y+130);await page.mouse.up();
+  expect(await page.evaluate(()=>paintplus.doc.selectedObjects[0].shapeName)).toBe('rectangle');
+  await settings.click();
+  await page.getByLabel('Top shape').selectOption('ellipse');
+  await page.getByLabel('Bottom shape').selectOption('heart');
+  await page.getByText('Save changes',{exact:true}).click();
+  await pins.first().click();
+  expect(await page.evaluate(()=>paintplus.shape)).toBe('ellipse');
+  await settings.click();
+  await page.getByText('Remove column',{exact:true}).click();
+  await expect(pins).toHaveCount(0);
+  expect(await original()).toEqual(six);
+  await page.click('#shapes-menu');
+  await expect(page.locator('#shapes-popup [data-shape=heart]')).toBeVisible();
+});
