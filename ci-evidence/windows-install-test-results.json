@@ -1,0 +1,13 @@
+{
+  "startMenuShortcut": true,
+  "setupExitCode": 0,
+  "payloadPresent": true,
+  "desktopShortcut": true,
+  "projectAssociationCommand": true,
+  "pngOpenWithCommand": true,
+  "projectDialog": true,
+  "projectLaunch": true,
+  "pngLaunch": true,
+  "independentFolders": true,
+  "replace": true
+}
