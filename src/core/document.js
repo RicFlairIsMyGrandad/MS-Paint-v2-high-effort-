@@ -144,6 +144,11 @@ export class PaintDocument {
     );
   }
   layerKey(layer) { return this.layerTransparency === 'color2' && !this.color2Transparent && this.layers.indexOf(layer) > 0 ? this.color2 : null; }
+  commitSurface(layer) {
+    // Remove the destination matte before source-over blends antialiased edges.
+    const key = this.layerKey(layer);
+    return key ? colorKey(layer.canvas, key) : cloneCanvas(layer.canvas);
+  }
   focusLayers(ids) {
     this.selected=[];this.selectedLayers=this.layers.filter(layer=>ids.includes(layer.id)).map(layer=>layer.id);
     const members=this.layers.filter(layer=>this.selectedLayers.includes(layer.id));
@@ -169,7 +174,7 @@ export class PaintDocument {
     const before=layers.some(layer=>layer.objects.length)?this.metadata():null,dirty=this.dirty;
     if(before)try{
       for(const layer of layers)if(layer.objects.length){
-        layer.canvas=cloneCanvas(layer.canvas);
+        layer.canvas=this.commitSurface(layer);
         for(const object of layer.objects)drawObject(layer.canvas.getContext('2d'),object,true,this.layerKey(layer));
         layer.objects=[];
       }
@@ -367,6 +372,7 @@ export class PaintDocument {
           if (index === 0) {
             ctx.fillStyle = fill;
             ctx.fillRect(0, 0, w, h);
+            ctx.clearRect(0, 0, this.width, this.height);
           }
           ctx.drawImage(l.canvas, 0, 0);
           return { ...l, canvas: c };
@@ -423,7 +429,7 @@ export class PaintDocument {
     const mask=pixelMask|| (path?polygonMask(w,h,path,x,y):null),objects=[];
     for(const l of targets){
       const flattened=canvas(this.width,this.height);
-      flattened.getContext('2d').drawImage(l.canvas,0,0);
+      flattened.getContext('2d').drawImage(this.layerKey(l)?colorKey(l.canvas,this.layerKey(l)):l.canvas,0,0);
       for(const object of l.objects)drawObject(flattened.getContext('2d'),object,true,this.layerKey(l));
       l.objects=[];
       l.canvas=flattened;
@@ -558,7 +564,7 @@ export class PaintDocument {
       () => {
         for (const l of this.layers) {
           if (!l.objects.some((o) => this.selected.includes(o.id))) continue;
-          l.canvas = cloneCanvas(l.canvas);
+          l.canvas = this.commitSurface(l);
           for (const o of l.objects)
             if (resized.has(o.id))
               drawObject(l.canvas.getContext("2d"), {

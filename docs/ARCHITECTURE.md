@@ -14,14 +14,13 @@ active layer. Floating image objects preserve their source canvases and carry
 position, dimensions, angle, flips and sampling properties. Editable shapes also
 store normalized geometry and style; resizing regenerates the raster preview
 rather than stretching a stroke. Text stores content and whole-box formatting,
-wrap width, padding, line gap and optional speech-bubble style. A transparent contenteditable stage element supplies selection and a caret over
-the same rendered canvas used after typing. Rich style runs store point sizes and
+wrap width, padding, line gap and optional speech-bubble style. A transparent contenteditable stage element captures text input and selection offsets. A separate overlay draws the caret and highlight from the same rows, baselines and measured font runs used for the rendered text. Rich style runs store point sizes and
 formatting per selected portion. Whole-pixel transforms avoid a finalization shift.
 Text bubbles regenerate fixed corners and tails; a fixed-grey shadow extends
 source bounds separately from wrapping width. Underlines scale by point size
 and skip glyph ink. All active selections share transformation handles.
 Default outside-click confirmation rasterizes selected objects. Layer UI rows
-are keyed by ID so refreshes retain visibility button identity. Renaming uses a row input. Visibility overrides sit outside image history and are reapplied when metadata is restored. The document selects standard alpha compositing or exact Color-2 keying on upper rasters and objects. Layer activation only changes the editing target; manual region selection and raster painting flatten participating floating objects within the actual edit transaction, with undo restoring their editable sources. Original image sources feed cached Lanczos previews, retaining one size per source. Selection frames use five screen pixels of padding and four-pixel handles; movement hides their overlay.
+are keyed by ID so refreshes retain visibility button identity. Renaming uses a row input. Visibility overrides sit outside image history and are reapplied when metadata is restored. The document selects standard alpha compositing or exact Color-2 keying on upper rasters and objects. Layer activation finishes the previous selection and changes the editing target. Manual region selection and raster painting flatten participating floating objects within the actual edit transaction, with undo restoring their editable sources. Original image sources feed cached Lanczos previews, retaining one size per source. Selection frames use five screen pixels of padding and four-pixel handles; movement hides their overlay.
 Installed font names are queried locally and cached in one shared request.
 Windows uses GDI through the system PowerShell executable, with machine/user
 font registrations as a fallback; the catalog source and count are logged.

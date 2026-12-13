@@ -285,11 +285,13 @@ export class Library {
       const asset = this.assets.find((a) => a.id === assetId);
       if (!asset) return;
       const source = await imageCanvas(await this.url(asset));
+      if(this.app.doc.transientSelection)this.app.finishSelection();
       const obj = this.app.doc.insert(
         source,
         asset.name,
         this.app.prefs.assetOwnLayer,
         {
+          ...this.app.insertionOptions(),
           assetId: asset.id,
           assetPath: asset.path || null,
           smoothPreview: this.app.prefs.smoothPreview,

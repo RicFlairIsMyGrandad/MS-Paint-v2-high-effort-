@@ -88,11 +88,23 @@ async function readImage(file) {
       data.toString("base64"),
   };
 }
+async function openStartupFile(file) {
+  let payload;
+  if (path.extname(file).toLowerCase() === ".paintplus") {
+    if ((await fs.stat(file)).size > 500 * 1024 * 1024) throw new Error("Project file is too large.");
+    payload = { project: await fs.readFile(file, "utf8"), path: file };
+  } else payload = await readImage(file);
+  allowedWrites.add(file);
+  win.webContents.send("project:open", payload);
+}
 function setupIPC() {
   ipcMain.on("startup:ready", () => {
     rendererReady = true;
     clearTimeout(startupWatchdog);
     log("renderer-ready");
+    const file = process.argv.slice(1).find(arg => !arg.startsWith("-") &&
+      (path.extname(arg).toLowerCase() === ".paintplus" || extensions.has(path.extname(arg).toLowerCase())));
+    if (file) openStartupFile(path.resolve(file)).catch(error => dialog.showErrorBox("Cannot open file", error.message));
   });
   ipcMain.on("startup:error", (_, detail) => {
     log("renderer-error", { message: String(detail?.message || detail).slice(0, 8192), stack: String(detail?.stack || "").slice(0, 16384) });
@@ -144,18 +156,22 @@ function setupIPC() {
   });
   ipcMain.handle("dialog:assets", async () => {
     const r = await dialog.showOpenDialog(win, {
+      defaultPath: settings.assetFolder,
       properties: ["openFile", "multiSelections"],
       filters: [
         { name: "Images", extensions: [...extensions].map((x) => x.slice(1)) },
       ],
     });
     if (r.canceled) return [];
+    settings.assetFolder = path.dirname(r.filePaths[0]);
+    await saveSettings();
     return Promise.all(r.filePaths.map(readImage));
   });
   ipcMain.handle("dialog:folder", async (_, kind) => {
     const r = await dialog.showOpenDialog(win, {
       title:
         kind === "output" ? "Choose Quick Save folder" : "Add asset folder",
+      defaultPath: kind === "output" ? settings.outputFolder || undefined : settings.assetFolder,
       properties: ["openDirectory", "createDirectory"],
     });
     if (r.canceled) return null;
@@ -165,6 +181,8 @@ function setupIPC() {
       await saveSettings();
       return { path: folder };
     }
+    settings.assetFolder = folder;
+    await saveSettings();
     const images = [];
     async function scan(dir, depth = 0) {
       if (depth > 12 || images.length >= 5000) return;
@@ -227,7 +245,7 @@ function setupIPC() {
       );
       file = base;
       let i = 2;
-      for (;;) {
+      while (!req.replace) {
         try {
           await fs.access(file);
           file = path.join(
@@ -264,7 +282,7 @@ function setupIPC() {
     const bytes = Buffer.from(req.bytes);
     if (bytes.length > 500 * 1024 * 1024)
       throw new Error("Export is too large.");
-    if (req.quick) await fs.writeFile(file, bytes, { flag: "wx" });
+    if (req.quick && !req.replace) await fs.writeFile(file, bytes, { flag: "wx" });
     else {
       const temp = file + "." + randomUUID() + ".tmp";
       try {
@@ -387,17 +405,6 @@ app.whenReady().then(async () => {
         app.exit(1);
       }
     }, 2000);
-  }
-  const projectArg = process.argv.find((s) => /\.paintplus$/i.test(s));
-  if (projectArg) {
-    try {
-      win.webContents.send(
-        "project:open",
-        await fs.readFile(projectArg, "utf8"),
-      );
-    } catch (e) {
-      dialog.showErrorBox("Cannot open project", e.message);
-    }
   }
 }).catch(startupFailure);
 app.on("window-all-closed", () => app.quit());

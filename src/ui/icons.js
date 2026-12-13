@@ -21,7 +21,7 @@ const paths = {
   paste: "M8 4H4v18h16V4h-4M8 2h8v5H8V2ZM7 11h10M7 15h10M7 19h7",
   cut: "M5 15a4 4 0 1 1-1 0Zm14 0a4 4 0 1 1-1 0ZM6 15 18 2M18 15 6 2",
   select: "M3 3h18v18H3V3",
-  free: "m3 14 3-9 10-2 5 8-7 10-9-1-2-6Z",
+  free: "M21 3Q9 4 14 12T5 22Q-2 15 6 6Q10 1 21 3Z",
   crop: "M5 1v18h18M1 5h18v18M5 5 19 19",
   resize: "M3 3h8M3 3v8m0-8 8 8m10 10h-8m8 0v-8m0 8-8-8",
   rotate: "M4 8V2m0 6h6M4 8a9 9 0 1 1-1 8",
@@ -44,13 +44,26 @@ const paths = {
   image: "M2 3h20v18H2V3Zm0 15 6-7 5 5 3-4 6 6M17 7h.01",
   check: "m4 12 5 5L21 5",
 };
+const flipArtwork = `
+  <path d="M2 20 9 5v15Z" fill="#fafbfc" stroke="#b1bac3" stroke-width="1.1"/>
+  <path d="M15 5 22 20h-7Z" fill="#515962"/>
+  <path d="M12 3v18" stroke="#1b9ade" stroke-width="1.6" stroke-dasharray="2 1.2"/>`;
+const turnArtwork = `
+  <path d="M12 21a9 9 0 1 1 8.6-11.65" fill="none" stroke="#009bf3" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="m15.6 8.2 6.3 5.3L24 5.6Z" fill="#009bf3"/>
+  <circle cx="12" cy="12" r="1.55" fill="#4a5861"/>`;
 const colored = {
+  flipH: flipArtwork,
+  flipV: `<g transform="matrix(0 -1 1 0 0 24)">${flipArtwork}</g>`,
+  rotateRight: turnArtwork,
+  rotate: `<g transform="translate(24 0) scale(-1 1)">${turnArtwork}</g>`,
   pencil: '<path fill="#edc357" stroke="#ac8130" d="m3 18 13-14 4 4L7 22l-5 1Z"/><path fill="#fff0a4" d="m4 17 12-12 1 1L5 19Z"/><path fill="#eb968c" stroke="#ad7167" d="m16 4 2-2 4 4-2 2Z"/><path fill="#fff0d3" d="m3 18 4 4-5 1Z"/><path fill="#3d3b38" d="m2 23 1-4 2 3Z"/>',
   eraser: '<path fill="#e87770" stroke="#b76860" d="m3 14 10-11q1-1 2 0l7 7-10 12H9Z"/><path fill="#faada5" d="m5 13 9-9 5 5-10 10Z"/><path fill="#dededd" stroke="#8b8c8b" d="m3 14 4-4 10 9-5 3H9Z"/><path stroke="#fff" d="m4 14 7 7"/>',
   fill: '<path fill="#ccd9e6" stroke="#6f839b" d="m3 11 8-8 10 11-9 8Z"/><path fill="#f9fcff" stroke="#889fb7" d="m3 11 10-3 8 6-9 8Z"/><path fill="#94b7d4" d="m6 12 8-2 5 5-7 5Z"/><path fill="none" stroke="#63758a" d="M8 8V4q0-4 4-2 4 2 4 7"/><path fill="#478aca" stroke="#3270ad" d="M21 15q-4 6 0 8 4-2 0-8Z"/><path stroke="#d7edff" d="m21 18-.8 2"/>',
-  dropper: '<path fill="#c0d4e6" stroke="#778696" d="m2 22 1-5 11-11 4 4-11 11Z"/><path fill="#f7fcff" d="m4 18 10-10 1 1L5 20Z"/><path fill="#6986ad" stroke="#455f80" d="m12 4 3-3q2-1 4 1l3 3q2 2 0 4l-2 3Z"/><path fill="#a9c3df" d="m15 3 2-1 4 4-1 2Z"/><path stroke="#4b627f" d="m10 5 10 10"/><path fill="#354658" d="m2 22 4-1-3-2Z"/>',
+  dropper: '<path fill="#d2edff" stroke="#32689b" d="M3 19 14 8l3 3L6 22H2Z"/><path fill="#097ed1" d="m3 19 6-6h5l-9 8H3Z"/><path fill="#324b70" d="m12 6 2 1 4-5c4-3 7 2 4 5l-5 4 1 2-1 1-7-7Z"/>',
+  wand: '<path stroke="#49339c" stroke-width="4" d="M3 21 15 9"/><path stroke="#fdd14b" stroke-width="3" d="m12 12 4-4"/><path fill="#ff9400" d="m17 0 2 5 5 2-5 1-2 5-2-5-5-1 5-2Z"/><path fill="#08add1" d="m6 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1zm13 11 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
   zoom: '<path stroke="#9f784a" stroke-width="4" d="m16 16 6 6"/><path stroke="#d4b082" stroke-width="1.2" d="m17 17 5 5"/><circle cx="10" cy="10" r="7.5" fill="#c5e3f7" stroke="#7c94a8"/><circle cx="10" cy="10" r="6" fill="#edf8ff" stroke="#b2d3ec"/><path d="M5 10q0-5 5-5" fill="none" stroke="#fff" stroke-width="2"/>',
-  text: '<path fill="#35495e" d="M10 2h4l8 20h-4l-2.4-6H8.4L6 22H2Zm-.5 11h5L12 6Z"/>',
+  text: '<g><text x="12" y="18.5" text-anchor="middle" textLength="21.5" lengthAdjust="spacingAndGlyphs" font-family="Arial,sans-serif" font-size="19" font-weight="bold" fill="#0878dc">Ab</text></g>',
   brush: '<rect x="1" y="1" width="22" height="22" fill="#fbfcfe" stroke="#d1dce8"/><path fill="#499ce9" d="M15 12q-14-1-13 7 1 6 13 2 5-3 0-9Z"/><path fill="#b3dbff" d="M9 13q-6 0-6 5 1 4 7 2-5-1-4-4 1-2 3-3Z"/><path fill="#dec093" stroke="#ad895b" d="m12 14 8-12 3-1-1 4-8 11Z"/><path fill="#f3e0b9" d="m14 12 6-9 1-1-1 3-5 8Z"/><path fill="#c2ceda" stroke="#8692a0" d="m10 14 3-3 3 3-3 4Z"/><path fill="#68432d" stroke="#5a3c2c" d="M10 14q-5 1-5 6 6 2 8-3Z"/><path stroke="#b0875e" d="m10 16-3 4m4-3-2 3"/>',
   gear: '<g fill="#8798ae"><circle cx="12" cy="12" r="8"/><rect x="10" y="1" width="4" height="22" rx=".7"/><rect x="10" y="1" width="4" height="22" rx=".7" transform="rotate(45 12 12)"/><rect x="10" y="1" width="4" height="22" rx=".7" transform="rotate(90 12 12)"/><rect x="10" y="1" width="4" height="22" rx=".7" transform="rotate(135 12 12)"/></g><circle cx="12" cy="12" r="4" fill="#f6f8fb"/><circle cx="12" cy="12" r="6.7" fill="none" stroke="#b9c6d5" stroke-width=".6"/>',
   paste: '<path fill="#dbe5f1" stroke="#91a2b9" d="M4 4h16v18H4Z"/><path fill="#fafcff" stroke="#8599b6" d="M6 8h12v12H6Z"/><path fill="#cfdae8" stroke="#849ab6" d="M8 2h8v5H8Z"/><path stroke="#a5b7cd" d="M8 11h8m-8 3h8m-8 3h6"/>',

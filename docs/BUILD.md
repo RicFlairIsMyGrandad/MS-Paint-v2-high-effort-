@@ -143,3 +143,9 @@ ELECTRON_BUILDER_CACHE=/workspace/.cache/electron-builder \
 A checked `release/win-unpacked` build may be repackaged with `--prepackaged
 release/win-unpacked`; its ASAR hash must match the tested application. This
 wrapper is build tooling only and is not included in the installed app.
+
+## Opening files in a packaged build
+
+`node tools/packaged-qa.mjs` runs `tools/file-open-qa.mjs` first. The latter can also run independently. Set PAINTPLUS_TEST_EXECUTABLE to the installed PaintPlus executable. On Linux, supply a packaged app in release/linux-unpacked and start `bash tools/start-display.sh` for display 99.
+
+The test uses a temporary profile, an isolated asset directory and a separate output directory. It saves and replaces images, reopens a grouped project with the native dialog response supplied by the test, then launches fresh app processes with actual project and PNG arguments. It checks display pixels and editable metadata. Windows CI additionally checks the registered PNG open command.

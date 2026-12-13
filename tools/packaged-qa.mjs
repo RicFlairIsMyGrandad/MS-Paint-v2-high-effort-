@@ -10,6 +10,8 @@ import {alphaChecks} from './alpha-packaged-qa.mjs';
 import {wandChecks} from './wand-packaged-qa.mjs';
 import {letteringChecks} from './lettering-packaged-qa.mjs';
 const windows = process.platform === "win32";
+// Exercise the installed executable directly before testing a copied installation.
+await import('./file-open-qa.mjs');
 const version=JSON.parse(await readFile('package.json','utf8')).version;
 const original = path.resolve(process.env.PAINTPLUS_TEST_EXECUTABLE || (windows ? "release/win-unpacked/PaintPlus.exe" : "release/linux-unpacked/paintplus"));
 const directory = await mkdtemp(path.join(os.tmpdir(), "PaintPlus packaged Ω "));

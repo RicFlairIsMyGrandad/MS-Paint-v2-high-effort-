@@ -7,6 +7,17 @@ const urls=[new URL('../../assets/lettering/01-Uppercase-BLANK.png',import.meta.
 const defaults={letterSize:36,letterSpacing:0,wordSpacing:12,lineGap:8,riseMax:0};
 export class LetteringEditor{
   constructor(app){
+    const sample={...defaults,text:'Abc',textBoxWidth:128,minHeight:1,letterSpacing:2,
+      ink:'#ed1c24',letteringAtlas:bundledSamples,letteringChoices:Array.from('Abc',()=>({variant:0,rise:0}))};
+    const {positions}=letteringLayout(sample);
+    const icon=letteringSource({...sample,textBoxWidth:positions.at(-1).x+positions.at(-1).width+3});
+    const ctx=icon.getContext('2d');
+    ctx.globalCompositeOperation='source-atop';
+    positions.forEach(({x,width},index)=>{
+      ctx.fillStyle=['#ed1c24','#3049ce','#10a648'][index];
+      ctx.fillRect(x,0,width,icon.height);
+    });
+    document.querySelector('[data-action="tool:lettering"] svg').replaceWith(icon);
     this.app=app;this.defaults={...defaults};
     for(const key of Object.keys(defaults))if(Number.isFinite(app.prefs.letteringStyle?.[key]))this.defaults[key]=app.prefs.letteringStyle[key];
     try{if(app.prefs.letteringSamples)validateLetteringAtlas(app.prefs.letteringSamples);}catch{app.prefs.letteringSamples=null;}

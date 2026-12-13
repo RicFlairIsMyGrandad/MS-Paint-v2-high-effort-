@@ -235,7 +235,7 @@ export class Editor {
     const bounds = selectionBounds(selected);
     if (bounds && this.drag?.type!=='move') {
       this.drawSelection(over, bounds);
-      const wand=this.wandSelection;if(wand?.doc===d&&wand.ids.every(id=>d.selected.includes(id))){const object=selected[0],point=(x,y)=>worldPoint(object,(object.flipH?wand.rect.width-x:x)*object.width/wand.rect.width,(object.flipV?wand.rect.height-y:y)*object.height/wand.rect.height);over.save();over.strokeStyle='#222';over.lineWidth=1/z;over.setLineDash([3/z,3/z]);over.beginPath();for(const[x1,y1,x2,y2]of wand.edges){const a=point(x1,y1),b=point(x2,y2);over.moveTo(a.x,a.y);over.lineTo(b.x,b.y);}over.stroke();over.restore();}
+      const wand=this.wandSelection;if(wand?.doc===d&&wand.ids.every(id=>d.selected.includes(id))){const object=selected[0],point=(x,y)=>worldPoint(object,(object.flipH?wand.rect.width-x:x)*object.width/wand.rect.width,(object.flipV?wand.rect.height-y:y)*object.height/wand.rect.height);over.save();over.strokeStyle='#fff';over.lineWidth=3/z;over.beginPath();for(const[x1,y1,x2,y2]of wand.edges){const a=point(x1,y1),b=point(x2,y2);over.moveTo(a.x,a.y);over.lineTo(b.x,b.y);}over.stroke();over.lineWidth=1/z;over.strokeStyle="#111";over.stroke();over.restore();}
       if(selected.length===1&&selected[0].type==='text'&&selected[0].bubble){
         const tip=this.tailPoint(selected[0]),s=4/z;over.save();over.translate(tip.x,tip.y);over.rotate(Math.PI/4);over.fillStyle='#fff';over.strokeStyle='#0078ff';over.lineWidth=1/z;over.fillRect(-s,-s,2*s,2*s);over.strokeRect(-s,-s,2*s,2*s);over.restore();
       }
@@ -315,7 +315,7 @@ export class Editor {
   }
   drawSelection(ctx, o) {
     o=selectionFrame(o,this.app.zoom,this.doc.width,this.doc.height);
-    this.drawOutline(ctx, o);
+    if(!this.wandSelection?.ids.every(id=>this.doc.selected.includes(id)))this.drawOutline(ctx, o);
     const z = this.app.zoom,
       s = 4 / z, factor=z*(window.devicePixelRatio||1),pixel=1/factor;
     ctx.save();
@@ -445,6 +445,8 @@ export class Editor {
         if(state?.doc===d&&object&&state.ids.every(id=>d.selected.includes(id))) {
           const local=localPoint(object,p.x,p.y),x=Math.floor((object.flipH?object.width-local.x:local.x)*state.rect.width/object.width),y=Math.floor((object.flipV?object.height-local.y:local.y)*state.rect.height/object.height);
           inside=x>=0&&y>=0&&x<state.rect.width&&y<state.rect.height&&state.cropped[y*state.rect.width+x];
+          if(inside&&!e.shiftKey&&!e.altKey&&existingHandle?.type!=='rotate')
+            existingHandle={type:"move",bounds:selectionBounds(d.selectedObjects)};
         }
         if(existingHandle?.type==='move'&&!inside)existingHandle=null;
         const transformHandle=existingHandle&&existingHandle.type!=='move';
@@ -455,7 +457,7 @@ export class Editor {
       if(a.textEditor?.active&&!existingHandle)a.textEditor.finish();
       if(a.letteringEditor?.active&&!existingHandle)a.letteringEditor.finish();
       if (["select", "free", "wand", "move", "crop"].includes(a.tool) || existingHandle) {
-        let handle = groupRegion?null:this.handleAt(p);
+        let handle = existingHandle;
         const hit = groupRegion?null:d.hit(p.x, p.y);
         if (hit && !handle) {
           d.activeLayerId = hit.layer.id;
@@ -896,6 +898,12 @@ export class Editor {
         h: this.doc.height,
       };
     target.setPointerCapture(e.pointerId);
+    const preview=document.createElement('div');
+    preview.style.cssText='position:fixed;pointer-events:none;border:2px dotted black;z-index:90;box-shadow:0 0 0 1px #fff9';
+    const bounds=this.stage.getBoundingClientRect();
+    preview.style.left=bounds.left+'px';
+    preview.style.top=bounds.top+'px';
+    document.body.append(preview);
     let w = start.w,
       h = start.h;
     const move = (ev) => {
@@ -913,8 +921,8 @@ export class Editor {
               1,
               Math.round(start.h + (ev.clientY - start.y) / this.app.zoom),
             );
-      this.stage.style.width = w * this.app.zoom + "px";
-      this.stage.style.height = h * this.app.zoom + "px";
+      preview.style.width = w * this.app.zoom + "px";
+      preview.style.height = h * this.app.zoom + "px";
       document.querySelector("#dimensions-status span").textContent =
         w + " × " + h + " px";
     };
@@ -925,7 +933,8 @@ export class Editor {
       if (target.hasPointerCapture(ev.pointerId))
         target.releasePointerCapture(ev.pointerId);
       try {
-        if (w !== start.w || h !== start.h)
+        preview.remove();
+        if (ev.type!=="pointercancel" && (w !== start.w || h !== start.h))
           this.doc.resizeCanvas(w, h, this.app.color2);
       } catch (err) {
         this.app.toast(err.message);

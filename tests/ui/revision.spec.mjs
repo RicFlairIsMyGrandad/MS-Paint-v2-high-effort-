@@ -33,7 +33,7 @@ test('selection buttons are equal, transparency has a number shortcut and Crop i
   await page.locator('.shortcuts-panel [data-action=shortcuts]').first().click();expect(await page.locator('[data-bank=normal][data-shortcut="8"]').inputValue()).toBe('transparent');await expect(page.locator('[data-shortcut] option[value=crop]')).toHaveCount(0);
 });
 test('editable shapes transform, change stroke width/fill and retain exact undo state',async({page})=>{
-  await reset(page);await expect(page.locator('#outline')).toBeDisabled();await page.locator('[data-shape=rectangle]').click();await drag(page,[50,50],[150,110]);
+  await reset(page);await expect(page.locator('#outline')).toBeDisabled();await page.locator('#shapes-menu').click();await page.locator('[data-shape=rectangle]').click();await drag(page,[50,50],[150,110]);
   expect(await page.evaluate(()=>paintplus.doc.selectedObjects[0].type)).toBe('shape');await expect(page.locator('#outline')).toBeEnabled();
   await page.keyboard.press('Control+NumpadAdd');expect(await page.evaluate(()=>paintplus.doc.selectedObjects[0].shapeStyle.width)).toBe(5);
   await page.locator('[data-color="#ff7f27"]').click({button:'right'});await page.locator('#shape-fill').selectOption('solid');expect(await pixel(page,100,80)).toEqual([255,127,39,255]);
@@ -48,7 +48,7 @@ test('Paint selections move immediately, click outside commits, and Enter return
   await page.keyboard.press('1');await drag(page,[130,30],[165,65]);await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>paintplus.doc.objects.length)).toBe(0);expect(await page.evaluate(()=>paintplus.tool)).toBe('free');
 });
 test('persistent selection mode keeps floating content after clicking outside',async({page})=>{
-  await reset(page);await page.locator('#home-ribbon [data-action=settings]').click();await page.locator('#pref-selection-mode').selectOption('persistent');await page.getByRole('button',{name:'Save settings',exact:true}).click();await selection(page);
+  await reset(page);await page.locator('[data-action=settings]').click();await page.locator('#pref-selection-mode').selectOption('persistent');await page.getByRole('button',{name:'Save settings',exact:true}).click();await selection(page);
   const r=await page.locator('#display').boundingBox();await page.mouse.click(r.x+250,r.y+200);expect(await page.evaluate(()=>paintplus.doc.objects.length)).toBe(1);expect(await page.evaluate(()=>paintplus.doc.selected.length)).toBe(0);
   await page.mouse.click(r.x+45,r.y+45);expect(await page.evaluate(()=>paintplus.doc.selected.length)).toBe(1);
 });
@@ -69,7 +69,7 @@ test('canvas ribbon dimensions extend boundaries without scaling and undo does n
 });
 test('large paste expands by default as one undo action and the setting preserves canvas bounds',async({page})=>{
   await reset(page);await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=500;c.height=420;paintplus.clipboard=c;await paintplus.paste();});expect(await page.evaluate(()=>[paintplus.doc.width,paintplus.doc.height,paintplus.doc.history.undoStack.length])).toEqual([500,420,1]);await page.keyboard.press('Control+z');expect(await page.evaluate(()=>[paintplus.doc.width,paintplus.doc.objects.length])).toEqual([400,0]);
-  await page.locator('#home-ribbon [data-action=settings]').click();await page.locator('#pref-grow-paste').uncheck();await page.getByRole('button',{name:'Save settings',exact:true}).click();await page.evaluate(()=>paintplus.paste());expect(await page.evaluate(()=>[paintplus.doc.width,paintplus.doc.selectedObjects[0].width])).toEqual([400,500]);
+  await page.locator('[data-action=settings]').click();await page.locator('#pref-grow-paste').uncheck();await page.getByRole('button',{name:'Save settings',exact:true}).click();await page.evaluate(()=>paintplus.paste());expect(await page.evaluate(()=>[paintplus.doc.width,paintplus.doc.selectedObjects[0].width])).toEqual([400,500]);
 });
 test('inline textbox uses contextual formatting, rounded bubble padding/spacing and grows while typing',async({page})=>{
   await reset(page);await page.keyboard.press('5');await drag(page,[30,30],[210,90]);await expect(page.locator('#text-content')).toBeVisible();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('#text-ribbon')).toBeVisible();

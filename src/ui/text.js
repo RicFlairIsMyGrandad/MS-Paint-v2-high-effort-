@@ -6,7 +6,7 @@ const standard = ['Segoe UI','Arial','Calibri','Cambria','Candara','Consolas','C
 function tailPatch(object,patch) {
   if(!('tailWidth'in patch||'tailPosition'in patch))return patch;
   const tail=textLayout(object).tail,result={...(Number.isFinite(object.tailTipY)?{}:{tailWidth:tail.width,tailPosition:tail.left,tailTipX:tail.tipX,tailTipY:tail.tipY}),...patch};
-  if('tailPosition'in patch)result.tailTipX=tail.tipX+patch.tailPosition-tail.left;
+  if('tailPosition'in patch&&!('tailTipX'in patch))result.tailTipX=tail.tipX+patch.tailPosition-tail.left;
   return result;
 }
 export class TextEditor {
@@ -23,7 +23,7 @@ export class TextEditor {
     this.node.addEventListener('beforeinput',event=>{if(['insertParagraph','insertLineBreak'].includes(event.inputType)){event.preventDefault();this.insertPlainText('\n');}});
     this.node.addEventListener('paste',event=>{event.preventDefault();this.insertPlainText(event.clipboardData.getData('text/plain'));});
     this.node.addEventListener('keydown',event=>{if(event.key==='Escape'||event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();event.stopPropagation();this.finish();}});
-    document.addEventListener('selectionchange',()=>{if(this.active&&this.node.contains(window.getSelection()?.anchorNode)){this.captureSelection();this.syncControls();}});
+    document.addEventListener('selectionchange',()=>{if(this.active&&this.node.contains(window.getSelection()?.anchorNode)){this.captureSelection();this.syncControls();this.position();}});
     for(const[id,property]of[['text-font','font'],['text-size','fontSize'],['text-bubble-width','bubbleWidth'],['text-padding-x','paddingX'],['text-padding-y','paddingY'],['text-line-gap','lineGap'],['text-shadow-offset','shadowOffset'],['text-tail-width','tailWidth'],['text-tail-position','tailPosition']])document.getElementById(id).addEventListener('input',event=>{
       const value=property==='font'?event.target.value:Number(event.target.value);
       if(property!=='font'&&(!event.target.value.trim()||!Number.isFinite(value)))return;
@@ -31,12 +31,26 @@ export class TextEditor {
       this.changeStyle({[property]:value});
     });
     for(const[id,property]of[['text-bubble','bubble'],['text-bubble-shadow','bubbleShadow']])document.getElementById(id).addEventListener('change',event=>this.changeStyle({[property]:event.target.checked}));
-    const chooseBackground=()=>this.app.colorDialog(this.properties.background||'#feffff',value=>this.changeStyle({backgroundMode:'custom',background:value,opaque:true}));
-    for(const mode of ['transparent','white','custom'])document.getElementById('text-background-'+mode).addEventListener('change',()=>{
-      if(mode==='custom'){this.syncControls();chooseBackground();}
-      else this.changeStyle({backgroundMode:mode==='white'?'offwhite':'transparent',opaque:mode!=='transparent',...(mode==='white'?{background:'#feffff'}:{})});
+    for(const mode of ['transparent','white'])document.getElementById('text-background-'+mode).addEventListener('change',()=>{
+      this.changeStyle({backgroundMode:mode==='white'?'offwhite':'transparent',opaque:mode!=='transparent',...(mode==='white'?{background:'#feffff'}:{})});
     });
-    document.getElementById('text-background-edit').addEventListener('click',event=>{event.preventDefault();chooseBackground();});
+    this.highlight=document.createElement('canvas');
+    this.highlight.className='text-highlight hidden';
+    app.editor.stage.append(this.highlight);
+    document.querySelector('#flip-tail').onclick=()=>{
+      const object=this.object||app.doc.selectedObjects.find(o=>o.type==='text')||this.defaults;
+      const {boxWidth,tail}=textLayout(object);
+      this.changeStyle({tailPosition:boxWidth-tail.left-tail.width,tailTipX:boxWidth-tail.tipX,tailTipY:tail.tipY,tailWidth:tail.width});
+    };
+    document.querySelector('#preview-font').onclick=()=>{
+      const font=document.querySelector('#text-font').value;
+      app.dialog('Font preview · '+font,'<textarea id="font-sample" rows="4" aria-label="Preview text"></textarea>',
+        [{label:'Done',primary:true,run:()=>app.closeDialog()}]);
+      const sample=document.querySelector('#font-sample');
+      sample.style.font=fontCSS({font,fontSize:42});
+      sample.value=this.sample||'The quick brown fox jumps over the lazy dog.';
+      sample.oninput=()=>this.sample=sample.value;
+    };
     this.setupSizeMenu();
     this.node.addEventListener('contextmenu',event=>this.app.editor.contextMenu(event));
     this.node.addEventListener('pointerdown',event=>{
@@ -97,7 +111,7 @@ export class TextEditor {
     field.replaceChildren();
     for(const[label,list]of[['Favorites',favorites],['Available fonts',fonts.filter(font=>!favorites.includes(font))]]){
       if(!list.length)continue;const group=document.createElement('optgroup');group.label=label;
-      for(const font of list){const option=document.createElement('option');option.value=font;option.textContent=font;group.append(option);}field.append(group);
+      for(const font of list){const option=document.createElement('option');option.style.fontFamily=JSON.stringify(font);option.value=font;option.textContent=font;group.append(option);}field.append(group);
     }
     field.value=value;
   }
@@ -176,8 +190,8 @@ export class TextEditor {
     const layout=textLayout(props);
     for(const[id,key]of[['text-font','font'],['text-size','fontSize'],['text-bubble-width','bubbleWidth'],['text-padding-x','paddingX'],['text-padding-y','paddingY'],['text-line-gap','lineGap'],['text-shadow-offset','shadowOffset'],['text-tail-width','tailWidth'],['text-tail-position','tailPosition']]){const field=document.getElementById(id);if(document.activeElement!==field)field.value=key==='tailWidth'?layout.tail.width:key==='tailPosition'?layout.tail.left:(key==='paddingX'||key==='paddingY'?props[key]??props.padding??defaults[key]:props[key]??defaults[key]);}
     const backgroundMode=!props.opaque?'transparent':props.backgroundMode==='offwhite'?'white':'custom';
-    for(const mode of ['transparent','white','custom'])document.getElementById('text-background-'+mode).checked=mode===backgroundMode;
-    document.querySelector('#text-background-edit i').style.background=props.background||'#feffff';
+    for(const mode of ['transparent','white'])document.getElementById('text-background-'+mode).checked=mode===backgroundMode;
+    document.querySelector('#flip-tail').disabled=!props.bubble;
     const tailWidth=document.getElementById('text-tail-width'),tailPosition=document.getElementById('text-tail-position');
     const object=this.object||this.app.doc.selectedObjects.find(object=>object.type==='text'),boxWidth=object?layout.boxWidth:500;
     tailWidth.max=Math.max(2,Math.min(160,boxWidth-20));tailPosition.max=Math.max(9,boxWidth-9-Number(tailWidth.value));
@@ -186,10 +200,44 @@ export class TextEditor {
     for(const button of document.querySelectorAll('button[data-text-style]')){const value=!!props[button.dataset.textStyle];button.classList.toggle('selected',value);button.setAttribute('aria-pressed',String(value));}
     const favorite=this.app.prefs.favoriteFonts.includes(props.font),button=document.getElementById('text-font-favorite');button.classList.toggle('selected',favorite);button.setAttribute('aria-pressed',String(favorite));button.title=favorite?'Unpin font':'Pin font to Favorites';
   }
-  position(){const object=this.object;if(!object)return;const layout=textLayout(object),zoom=this.app.zoom,angle=(object.angle||0)*Math.PI/180,dx=(layout.bodyX||0)-object.width/2,dy=-object.height/2,x=object.x+object.width/2+dx*Math.cos(angle)-dy*Math.sin(angle),y=object.y+object.height/2+dx*Math.sin(angle)+dy*Math.cos(angle);
-    Object.assign(this.node.style,{left:x*zoom+'px',top:y*zoom+'px',width:layout.boxWidth+'px',height:layout.bodyHeight+'px',padding:layout.paddingY+'px '+layout.paddingX+'px',font:layout.font,lineHeight:`calc(1.15em + ${Number(object.lineGap)||0}px)`,color:'transparent',caretColor:this.properties.textColor||'#000000',transform:`rotate(${object.angle||0}deg) scale(${zoom})`,transformOrigin:'0 0'});
+  position(){const object=this.object;if(!object){this.highlight.classList.add('hidden');return;}const layout=textLayout(object),zoom=this.app.zoom,angle=(object.angle||0)*Math.PI/180,dx=(layout.bodyX||0)-object.width/2,dy=-object.height/2,x=object.x+object.width/2+dx*Math.cos(angle)-dy*Math.sin(angle),y=object.y+object.height/2+dx*Math.sin(angle)+dy*Math.cos(angle);
+    Object.assign(this.node.style,{left:x*zoom+'px',top:y*zoom+'px',width:layout.boxWidth+'px',height:layout.bodyHeight+'px',padding:layout.paddingY+'px '+layout.paddingX+'px',font:layout.font,lineHeight:`calc(1.15em + ${Number(object.lineGap)||0}px)`,color:'transparent',caretColor:'transparent',transform:`rotate(${object.angle||0}deg) scale(${zoom})`,transformOrigin:'0 0'});
+    // Use the rasterizer's row baselines and measured runs, including soft wraps.
+    const overlay=this.highlight, {start,end}=this.selection;
+    overlay.classList.remove('hidden');
+    const {left,top,transform,transformOrigin}=this.node.style;
+    Object.assign(overlay.style,{left,top,transform,transformOrigin});
+    overlay.width=layout.boxWidth+2;
+    overlay.height=layout.boxHeight;
+    const ctx=overlay.getContext('2d');
+    let index=0;
+    for(const [i,row] of layout.rows.entries()){
+      const limit=index+row.text.length;
+      const newline=object.text[limit]==='\n';
+      const caret=start===end && start>=index && (start<limit||start===limit&&(newline||i===layout.rows.length-1));
+      let x=layout.paddingX;
+      for(const run of row.segments){
+        ctx.font=run.font;
+        const stop=index+run.text.length;
+        const at=offset=>Math.round(x)+ctx.measureText(run.text.slice(0,Math.max(0,offset-index))).width;
+        const metrics=ctx.measureText('Mg');
+        const ascent=metrics.fontBoundingBoxAscent||row.ascent, descent=metrics.fontBoundingBoxDescent||row.descent;
+        if(caret&&start>=index&&start<=stop){
+          ctx.fillStyle=this.properties.textColor||'#111';
+          ctx.fillRect(Math.round(at(start)),row.baseline-ascent,Math.max(1,1/zoom),ascent+descent);
+          break;
+        }
+        if(end>index&&start<stop&&start!==end){
+          ctx.fillStyle='#0078ee55';
+          ctx.fillRect(at(start),row.baseline-ascent,at(end)-at(start),ascent+descent);
+        }
+        x+=run.width;
+        index=stop;
+      }
+      index=limit+Number(newline);
+    }
   }
-  finish(commit=false){if(!this.active)return;this.hideSizeMenu();const doc=this.app.doc,object=this.object;this.objectId=null;this.typingStyle=null;this.typingAnchor=null;this.node.classList.add('hidden');this.node.blur();if(!object)return;
+  finish(commit=false){if(!this.active)return;this.hideSizeMenu();const doc=this.app.doc,object=this.object;this.objectId=null;this.typingStyle=null;this.typingAnchor=null;this.highlight.classList.add('hidden');this.node.classList.add('hidden');this.node.blur();if(!object)return;
     if(!(object.text||'').trim()){if(this.creationBefore){doc.restore(this.creationBefore);doc.dirty=this.creationDirty;}else{doc.restore(this.before);doc.selected=[object.id];doc.deleteSelected();}}
     else if(this.modified||this.creationBefore){
       const before=this.creationBefore||this.before,previous=doc.history.undoStack.at(-1);

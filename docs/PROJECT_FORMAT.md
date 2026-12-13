@@ -19,12 +19,12 @@ Top-level fields:
 | `layers` | Array in bottom-to-top compositing order |
 
 Each layer contains `id`, `name`, `visible`, `locked`, `raster` (index into sources)
-and `objects`. Every raster matches canvas dimensions. Objects render above that
+and `objects`. Grouped layers share a `group` ID and a `groupName` of up to 200 characters. Every raster matches canvas dimensions. Objects render above that
 layer's raster in their array order.
 
 Objects contain `id`, `name`, `type`, `source` (the immutable original PNG index),
 `x`, `y`, `width`, `height`, `angle` in degrees, `flipH`, `flipV`, `resampling`, and
-optional `transparentColor`, `group`, `assetId`, `assetPath`, `smoothPreview`.
+optional `aiCutout`, `transparentColor`, `group`, `assetId`, `assetPath`, `smoothPreview`.
 `x,y` are the unrotated bounding rectangle's upper-left coordinates; rotation
 is around its center. A group's shared identifier links members across layers.
 No nested groups or external data are required to render a saved project.
@@ -94,3 +94,5 @@ Version 1.0.10 retains container version 1. Objects of type `lettering` embed
 legacy readers can display it. The new reader retains exact choices for editing
 and recolouring without generating new randomness. Atlas and layout dimensions,
 text length, colour and choice ranges are validated on load.
+
+Version 1.0.11 keeps container version 1. The optional aiCutout flag marks a floating image whose alpha should survive confirmation over opaque paper. Old readers can still display its embedded PNG.

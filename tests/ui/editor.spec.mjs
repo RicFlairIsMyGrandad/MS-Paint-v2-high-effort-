@@ -130,7 +130,7 @@ test("all brush variants produce strokes, shapes honor outline and fill", async 
     }, brush);
     await drag(page, { x: 25, y: 25 }, { x: 120, y: 45 });
   }
-  await page.locator("[data-shape=rectangle]").click();
+  await page.locator('#shapes-menu').click();await page.locator("[data-shape=rectangle]").click();
   await drag(page, { x: 160, y: 50 }, { x: 240, y: 110 });
   await page.locator("#shape-fill").selectOption("solid");
   expect(await page.evaluate(() => [...paintplus.doc.composite().getContext("2d").getImageData(200,80,1,1).data])).toEqual([255,255,255,255]);
@@ -253,7 +253,7 @@ test("free rotation handle, numerical rotation, flips and undo", async ({
   expect(
     await page.evaluate(() => Math.abs(paintplus.doc.selectedObjects[0].angle)),
   ).toBeGreaterThan(60);
-  await page.locator("[data-action=resize]").click();
+  await page.evaluate(()=>paintplus.resizeDialog());
   await page.locator("#resize-angle").fill("-15");
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   expect(
@@ -334,7 +334,7 @@ test("layers select, hide, lock, duplicate, reorder and merge", async ({
     true,
   );
   await page.locator(".layer-row.active .lock-layer").click();
-  await page.locator("[data-action=duplicate-layer]").click();
+  await page.evaluate(()=>paintplus.action('duplicate-layer'));
   expect(await page.evaluate(() => paintplus.doc.layers.length)).toBe(3);
   await page.locator("[data-action=layer-down]").click();
   expect(await page.evaluate(() => paintplus.doc.layers[1].name)).toContain(
@@ -526,10 +526,13 @@ test("zoom changes viewport scaling only, rulers and scrolling follow canvas", a
   expect(await page.evaluate(() => paintplus.editor.viewport.scrollLeft)).toBe(
     200,
   );
-  await page.locator("[data-tab=view]").click();
-  await page.locator("#show-rulers").uncheck();
+  await page.locator("[data-action=settings]").click();
+  await page.locator("#pref-rulers").uncheck();
+  await page.getByText("Save settings",{exact:true}).click();
   await expect(page.locator("#ruler-x")).toBeHidden();
-  await page.locator("#show-rulers").check();
+  await page.locator("[data-action=settings]").click();
+  await page.locator("#pref-rulers").check();
+  await page.getByText("Save settings",{exact:true}).click();
   await expect(page.locator("#ruler-y")).toBeVisible();
 });
 test("tool cursors change across drawing, text, selection, eyedropper and handles", async ({

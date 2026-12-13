@@ -28,7 +28,7 @@ for target in targets:
  portable=read('portable-windows-test-results.json');assert portable['version']==version
  for key in ['portableLauncher','clipboardOK','aiInferenceOK','collisionOK','aiModel']:assert portable[key]is True
  install=read('windows-install-test-results.json');assert install['setupExitCode']==0
- assert all(install[k]is True for k in ['payloadPresent','desktopShortcut','startMenuShortcut','projectAssociationCommand'])
+ assert all(install[k]is True for k in ['payloadPresent','desktopShortcut','startMenuShortcut','projectAssociationCommand','pngOpenWithCommand','projectDialog','projectLaunch','pngLaunch','independentFolders','replace'])
  uninstall=read('windows-uninstall-test-results.json');assert all(v is True for v in uninstall.values())
  candidate=read('windows-release-candidate.json');assert candidate['source']=='exact published candidate'and candidate['files']==expected['files']and candidate['appSourceSha256']==expected['appSourceSha256']
  dest=root/'docs/windows-ci'/target;dest.mkdir(parents=True,exist_ok=True)

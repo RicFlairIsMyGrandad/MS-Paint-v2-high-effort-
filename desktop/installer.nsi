@@ -62,6 +62,10 @@ Section "PaintPlus" SEC_MAIN
   WriteRegStr HKCU "Software\Classes\PaintPlus.Project" "" "PaintPlus editable project"
   WriteRegStr HKCU "Software\Classes\PaintPlus.Project\DefaultIcon" "" "$INSTDIR\resources\icon.ico"
   WriteRegStr HKCU "Software\Classes\PaintPlus.Project\shell\open\command" "" '$\"$INSTDIR\PaintPlus.exe$\" $\"%1$\"'
+  WriteRegStr HKCU "Software\Classes\Applications\PaintPlus.exe\shell\open\command" "" '$\"$INSTDIR\PaintPlus.exe$\" $\"%1$\"'
+  WriteRegStr HKCU "Software\Classes\Applications\PaintPlus.exe\SupportedTypes" ".png" ""
+  WriteRegStr HKCU "Software\Classes\.png\OpenWithProgids" "PaintPlus.PNG" ""
+  WriteRegStr HKCU "Software\Classes\PaintPlus.PNG\shell\open\command" "" '$\"$INSTDIR\PaintPlus.exe$\" $\"%1$\"'
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -95,6 +99,9 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\PaintPlus"
   DeleteRegKey HKCU "Software\PaintPlus"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\PaintPlus"
+  DeleteRegKey HKCU "Software\Classes\Applications\PaintPlus.exe"
+  DeleteRegKey HKCU "Software\Classes\PaintPlus.PNG"
+  DeleteRegValue HKCU "Software\Classes\.png\OpenWithProgids" "PaintPlus.PNG"
   ReadRegStr $0 HKCU "Software\Classes\.paintplus" ""
   ${If} $0 == "PaintPlus.Project"
     DeleteRegKey HKCU "Software\Classes\.paintplus"

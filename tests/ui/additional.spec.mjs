@@ -21,7 +21,7 @@ test("curve supports two bend drags and one undoable commit", async ({
   page,
 }) => {
   await open(page);
-  await page.locator("[data-shape=curve]").click();
+  await page.locator('#shapes-menu').click();await page.locator("[data-shape=curve]").click();
   await stroke(page, [20, 100], [240, 100]);
   expect(await page.evaluate(() => paintplus.editor.pendingShape.name)).toBe(
     "curve",
@@ -55,7 +55,7 @@ test("polygon click corners and Enter produces a filled shape", async ({
   page,
 }) => {
   await open(page);
-  await page.locator("[data-shape=polygon]").click();
+  await page.locator('#shapes-menu').click();await page.locator("[data-shape=polygon]").click();
   await page.evaluate(() => (paintplus.color2 = "#ff7f27"));
   await stroke(page, [30, 30], [180, 30]);
   await page.locator("#shape-fill").selectOption("solid");
@@ -135,7 +135,7 @@ test("percentage resize, invalid dimensions, Cancel and nearest neighbour work",
     paintplus.tool = "move";
     paintplus.changedUI();
   });
-  await page.locator("[data-action=resize]").click();
+  await page.evaluate(()=>paintplus.resizeDialog());
   await page.locator("#resize-units").selectOption("percent");
   await page.locator("#resize-width").fill("50");
   await page.locator("#resize-quality").selectOption("nearest");
@@ -146,7 +146,7 @@ test("percentage resize, invalid dimensions, Cancel and nearest neighbour work",
       return [o.width, o.height, o.resampling];
     }),
   ).toEqual([32, 40, "nearest"]);
-  await page.locator("[data-action=resize]").click();
+  await page.evaluate(()=>paintplus.resizeDialog());
   await page.locator("#resize-width").fill("99999");
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(page.locator("#toast")).toContainText("valid dimensions");
@@ -277,7 +277,7 @@ test("pasted transparency key survives resize after Color 2 changes", async ({pa
     paintplus.clipboard=c;paintplus.prefs.transparentSelection=true;paintplus.color2="#ffffff";
     await paintplus.paste();paintplus.color2="#1847f1";
   });
-  await page.locator("[data-action=resize]").click();
+  await page.evaluate(()=>paintplus.resizeDialog());
   await expect(page.locator("#resize-key")).toBeChecked();
   await page.locator("#resize-width").fill("30");
   await page.getByRole("button",{name:"Apply",exact:true}).click();
@@ -293,16 +293,16 @@ test("mixed selection keeps each transparency key unless the checkbox is explici
     const b=paintplus.doc.insert(c,"Alpha",false,{x:30,transparentColor:null});
     paintplus.doc.selected=[a.id,b.id];paintplus.tool="move";paintplus.changedUI();
   });
-  await page.locator("[data-action=resize]").click();
+  await page.evaluate(()=>paintplus.resizeDialog());
   expect(await page.locator("#resize-key").evaluate(input=>input.indeterminate)).toBe(true);
   await page.locator("#resize-width").fill("80");
   await page.getByRole("button",{name:"Apply",exact:true}).click();
   expect(await page.evaluate(()=>paintplus.doc.selectedObjects.map(o=>o.transparentColor))).toEqual(["#ffffff",null]);
-  await page.locator("[data-action=resize]").click();
+  await page.evaluate(()=>paintplus.resizeDialog());
   await page.locator("#resize-key").check();
   await page.getByRole("button",{name:"Cancel",exact:true}).click();
   expect(await page.evaluate(()=>paintplus.doc.selectedObjects.map(o=>o.transparentColor))).toEqual(["#ffffff",null]);
-  await page.locator("[data-action=resize]").click();
+  await page.evaluate(()=>paintplus.resizeDialog());
   await page.locator("#resize-key").check();
   await page.getByRole("button",{name:"Apply",exact:true}).click();
   expect(await page.evaluate(()=>paintplus.doc.selectedObjects.map(o=>o.transparentColor))).toEqual(["#ffffff","#ffffff"]);
