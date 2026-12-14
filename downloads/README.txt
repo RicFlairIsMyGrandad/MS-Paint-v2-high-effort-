@@ -3,37 +3,39 @@
 A local Windows Paint-style editor with layers, assets, editable shapes and text,
 and offline background removal.
 
-**[Download PaintPlus 1.0.12 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.12-x64.exe)**
+**[Download PaintPlus 1.0.13 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.13-x64.exe)**
 
-[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.12-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.12.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
+[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.13-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.13.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
 
 ![Running PaintPlus editor with the optional shape shortcuts](docs/screenshots/shape-shortcuts.png)
 
-[Shape shortcut picker](docs/screenshots/shape-picker.png) · [What's new in 1.0.12](docs/RELEASE-1.0.12.md)
+[Shape shortcut picker](docs/screenshots/shape-picker.png) · [What's new in 1.0.13](docs/RELEASE-1.0.13.md)
 
 ![Left and right speech tails drawn in PaintPlus](docs/screenshots/mirrored-tails.png)
 
 ## Install
 
-1. Download **PaintPlus-Setup-1.0.12-x64.exe** and run it on a 64-bit Windows 10 or
-   Windows 11 computer. The installer can update an existing PaintPlus installation.
-2. Close PaintPlus before upgrading. Choose the installation folder and complete the wizard. Open PaintPlus from
-   the desktop or Start menu shortcut. Node.js, Python and other developer tools
-   are not required.
-3. The executable is unsigned. If Windows displays SmartScreen, review the file
-   and its checksum; **More info → Run anyway** is the Windows option for running
-   a trusted unsigned application.
+1. Save your work and close all PaintPlus windows. If the old installer shows
+   **Error opening file for writing**, choose **Abort**. Skipping a file with
+   **Ignore** can leave an incomplete installation.
+2. Run **PaintPlus-Setup-1.0.13-x64.exe** on 64-bit Windows 10 or 11.
+   Choose the existing installation folder when upgrading. The executable is
+   unsigned. You can compare the download with the SHA-256 checksum below.
+3. If Setup reports a locked file, close all PaintPlus windows and select **Retry**.
+   If the message persists, select **Cancel**, restart Windows and run Setup again
+   before opening PaintPlus.
+4. Open PaintPlus from the desktop or Start menu shortcut.
 
 The portable EXE runs without installation. Both downloads include the AI model
 and runtime. There are no model downloads, online AI calls or telemetry. Uninstall
 preserves projects, source assets and user preferences.
 
-Version 1.0.12 includes the earlier blank-window startup fixes: software rendering
+Version 1.0.13 includes the earlier blank-window startup fixes: software rendering
 on Windows, ASAR-aware resource loading, correct script/WASM types, a visible
 startup error screen and diagnostics at `%APPDATA%\PaintPlus\startup.log`.
 The [Windows installation and file-opening checks](docs/TESTING.md) passed on Windows Server 2022 and 2025 using the exact installer above.
 
-Installer SHA-256 `3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882`
+Installer SHA-256 `abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d5226364c`
 
 ## Editing
 
@@ -165,7 +167,7 @@ Installer SHA-256 `3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e
   for applications such as MS Paint. Save **.paintplus** for editable layers,
   source images, text, shape geometry and groups.
 
-[Release notes and editing changes](docs/RELEASE-1.0.12.md) ·
+[Release notes and editing changes](docs/RELEASE-1.0.13.md) ·
 [Known limitations](docs/LIMITATIONS.md) · [Test evidence](docs/TESTING.md)
 
 The toolbar icons are original refined SVGs and the painters palette logo is generated

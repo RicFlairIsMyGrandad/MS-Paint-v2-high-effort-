@@ -1,4 +1,4 @@
-# Remaining limitations — 1.0.12
+# Remaining limitations — 1.0.13
 
 These are differences or unverified areas, rather than completed acceptance claims.
 
@@ -14,6 +14,9 @@ These are differences or unverified areas, rather than completed acceptance clai
   laptop. High-DPI/multiple-display behavior, touch/stylus input and long sessions
   still need testing on that hardware. Software rendering and startup diagnostics
   are included to address the previous blank-window failure.
+- **Windows upgrades.** Setup checks existing package files before extraction. It cannot
+  override write permissions, release locks held by other programs or guarantee
+  rollback if a new lock or disk error occurs during extraction.
 - **Unsigned installer and app.** No signing certificate or SmartScreen reputation
   is included. See the installation instructions.
 - **AI is local CPU U2NetP and remains imperfect.** Hard silhouettes, lower
@@ -112,7 +115,7 @@ original artwork; it is not a screenshot mockup.
   automatic font training or a font-creation UI in this version. The font can be
   used in PaintPlus and installed separately from its TTF download.
 
-- **Mouse writing (1.0.12):** The dedicated tool uses the user's actual 95-character,
+- **Mouse writing (1.0.13):** The dedicated tool uses the user's actual 95-character,
   285-variant pixel sample set, independent of the earlier Grade Wobble outline
   approximation. Each box uses one colour/size. It does not infer connected word
   shapes or generate missing glyphs; missing characters are listed and displayed

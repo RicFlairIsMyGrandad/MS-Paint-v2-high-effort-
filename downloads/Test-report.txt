@@ -1,4 +1,4 @@
-# PaintPlus 1.0.12 validation
+# PaintPlus 1.0.13 validation
 
 The release source is recorded in the versioned packaging integrity report. The test tools use real canvas pixels and application processes.
 
@@ -10,7 +10,7 @@ The release source is recorded in the versioned packaging integrity report. The 
 - The packaged Linux app ran from a copied installation in a path containing spaces and Unicode. It reported no renderer errors or external HTTP requests. The screenshots in docs/screenshots/packaged-linux.png and docs/screenshots/shape-shortcuts.png show the standard and expanded tool grids. A separate restart with the same profile confirmed that both pinned shapes returned.
 - The original sample atlas remains unchanged. Its SHA-256 is `7fe1521b8a7e806edc23ed2d29e84404c39268e34be3793ac03808f5ed29053e`.
 
-## New regression cases
+## Editor regression cases from 1.0.12
 
 - The hard-mask test uses mouse events to resize a 128 × 128 circle to 64 × 64 on solid red paper. It compares all composite pixels before and after clicking away and checks the colours again over blue. Using the original 1.0.11 Lanczos routine, 388 pixels had fractional coverage and 124 were more than one pixel beyond the ideal radius. The new hard-mask fixture has zero stray pixels. A separate test runs actual bundled model inference, shrinks its 256 × 256 result to 111 × 111 and checks that confirmation preserves the visible image and the binary mask.
 - The [tail comparison](screenshots/mirrored-tails.png) is a canvas screenshot from the packaged application. The test compares the alpha mask below the body pixel by pixel against the horizontal reflection, checks the body position and flips back to check the original pixels.
@@ -31,11 +31,19 @@ In both builds the selected and confirmed composites matched while the backgroun
 
 tools/file-open-qa.mjs opens the packaged editor with a temporary profile. It uses separate import and save folders, saves a grouped project with a red raster and a blue editable object, checks numbered saves and overwrites a PNG with changed pixels. The normal open test supplies the selected file through the native dialog response. Two additional processes receive actual project and PNG file paths. Assertions check the display canvas, layer names, object data and PNG filename. The PNG process saves a numbered copy beside the opened PNG. A subsequent process verifies that saves return to the stored output directory, then drops a real image through a DataTransfer and checks independent folder and name settings. The Windows job checks the registered shell commands. These tests exercise executable launches without clicking through Explorer or changing the default PNG viewer.
 
+## Installer checks
+
+The previous installer extracted files directly into the application directory. If Windows denied access to PaintPlus.exe, Setup could have already replaced both licence files. An active editor is one way to cause this. Permissions and other file locks can produce a similar message.
+
+The new installer checks the files it is about to replace with non-truncating write handles. The generated list covers all 76 packaged files and the uninstaller. A retry restarts the checks. The installer cannot bypass a folder permission restriction.
+
+The upgrade test in tools/upgrade-windows-qa.ps1 starts with the published 1.0.12 installer and a copy of SpeechExample.paintplus. It opens the installed editor, checks that a blocked silent upgrade returns 32 and compares the installed executable, application archive and first licence file with their original state. The interactive test checks the Retry prompt, closes the old editor normally, holds a second lock on app.asar, retries, releases the lock and finishes the wizard. It checks the new executable version and the original project checksum before a silent reinstall.
+
 ## Windows release checks
 
-[GitHub Actions run 49307300334](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49307300334) tested application revision `ca2cfcfddfd5afc98ecfab782f09f2b901415b28` on Windows Server 2022 and 2025. Each runner passed 162 core tests and 191 UI tests. Both installed the release candidate, opened the image and project fixtures in the installed app, checked the shell registrations and shortcuts, ran the portable build and verified that uninstall preserved the project.
+[GitHub Actions run 49339574624](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49339574624) tested application revision `1565aaa402b27f090f0a235842127f7df26e7421` on Windows Server 2022 and 2025. Each runner passed 162 core tests and 191 UI tests. Both installed the release candidate, opened the image and project fixtures in the installed app, checked the shell registrations and shortcuts, ran the portable build and verified that uninstall preserved the project.
 
-The 104,554,888-byte installer `PaintPlus-Setup-1.0.12-x64.exe` has SHA-256 `3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882`. The [evidence summary](windows-test-evidence.json) identifies the tested binaries and links to the run. The [package integrity report](packaging-integrity-1.0.12.json) covers the Setup and portable payloads.
+The 104,560,271-byte installer `PaintPlus-Setup-1.0.13-x64.exe` has SHA-256 `abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d5226364c`. The [evidence summary](windows-test-evidence.json) identifies the tested binaries and links to the run. The [package integrity report](packaging-integrity-1.0.13.json) covers the Setup and portable payloads.
 
 [Windows screenshot](screenshots/packaged-windows.png) · [Full ribbon with two shape shortcuts](screenshots/shape-shortcuts.png) · [Shape chooser](screenshots/shape-picker.png)
 
