@@ -59,10 +59,12 @@ public static class SetupWizard {
       int id; GetWindowThreadProcessId(root,out id);
       if(id!=process || !IsWindowVisible(root)) return true;
       EnumChildWindows(root,(child,c)=>{
-        if(!IsWindowVisible(child) || !IsWindowEnabled(child)) return true;
+        if(!IsWindowVisible(child)) return true;
         var title=new StringBuilder(1024);
         SendMessage(child,13,(IntPtr)title.Capacity,title);
-        if(title.ToString().Replace("&","").Trim().StartsWith(text,StringComparison.OrdinalIgnoreCase)){
+        string label=title.ToString().Replace("&","").Trim();
+        bool prompt=text.StartsWith("PaintPlus Setup");
+        if(prompt ? label.StartsWith(text) : IsWindowEnabled(child) && label.TrimEnd(' ', '>')==text){
           result=child; return false;
         }
         return true;
@@ -77,6 +79,7 @@ public static class SetupWizard {
 }
 '@
 function Find-SetupControl([string]$Text) {
+  Write-Host "Waiting for installer control $Text"
   $deadline = [DateTime]::UtcNow.AddSeconds(90)
   do {
     Start-Sleep -Milliseconds 150
