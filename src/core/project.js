@@ -45,6 +45,7 @@ export function serialize(doc) {
       visible: l.visible,
       locked: l.locked,
       ...(l.group?{group:l.group,groupName:l.groupName||'Group'}:{}),
+      ...(l.aiCutout?{aiCutout:true}:{}),
       raster: ref(l.canvas),
       objects: l.objects.map((o) => {
         const { source, ...rest } = o;
@@ -100,6 +101,7 @@ export async function deserialize(text, onChange = () => {}) {
       !validId(l.id) ||
       seenIds.has(l.id) ||
       typeof l.name !== "string" ||
+      (l.aiCutout!==undefined&&typeof l.aiCutout!=='boolean') ||
       (l.group!==undefined&&!validId(l.group)) ||
       (l.groupName!==undefined&&(typeof l.groupName!=='string'||l.groupName.length>200)) ||
       !Array.isArray(l.objects)

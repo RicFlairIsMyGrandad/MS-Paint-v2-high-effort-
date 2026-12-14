@@ -18,17 +18,32 @@ export class TextEditor {
     if(saved?.fontSize && saved.fontUnit!=='pt')this.defaults.fontSize=Math.round(saved.fontSize*72/96*100)/100;
     this.defaults.fontUnit='pt';
     this.node=document.createElement('div');this.node.id='text-content';this.node.contentEditable='true';this.node.setAttribute('role','textbox');this.node.setAttribute('aria-label','Canvas text');this.node.setAttribute('aria-multiline','true');this.node.spellcheck=false;this.node.className='inline-text-editor hidden';app.editor.stage.append(this.node);
-    this.node.addEventListener('input',()=>{const selection=this.captureSelection(),runs=this.readRuns();this.typingStyle=null;this.typingAnchor=null;this.update({text:runs.map(run=>run.text).join(''),textRuns:runs});this.rebuild(selection);});
+    this.node.addEventListener('input',()=>{this.caretHidden=false;const selection=this.captureSelection(),runs=this.readRuns();this.typingStyle=null;this.update({text:runs.map(run=>run.text).join(''),textRuns:runs});this.rebuild(selection);});
     this.node.addEventListener('focus',()=>{if(this.active&&!this.restoringRange)this.restoreSelection(this.selection);});
-    this.node.addEventListener('beforeinput',event=>{if(['insertParagraph','insertLineBreak'].includes(event.inputType)){event.preventDefault();this.insertPlainText('\n');}});
+    this.node.addEventListener('beforeinput',event=>{
+      if(event.inputType==='insertText' && event.data!=null && !event.isComposing){
+        event.preventDefault();this.insertPlainText(event.data);return;
+      }
+      if(['insertParagraph','insertLineBreak'].includes(event.inputType)){event.preventDefault();this.insertPlainText('\n');}});
     this.node.addEventListener('paste',event=>{event.preventDefault();this.insertPlainText(event.clipboardData.getData('text/plain'));});
     this.node.addEventListener('keydown',event=>{if(event.key==='Escape'||event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();event.stopPropagation();this.finish();}});
-    document.addEventListener('selectionchange',()=>{if(this.active&&this.node.contains(window.getSelection()?.anchorNode)){this.captureSelection();this.syncControls();this.position();}});
+    document.addEventListener('selectionchange',()=>{if(this.active&&document.activeElement===this.node&&this.node.contains(window.getSelection()?.anchorNode)){this.captureSelection();this.syncControls();this.position();}});
     for(const[id,property]of[['text-font','font'],['text-size','fontSize'],['text-bubble-width','bubbleWidth'],['text-padding-x','paddingX'],['text-padding-y','paddingY'],['text-line-gap','lineGap'],['text-shadow-offset','shadowOffset'],['text-tail-width','tailWidth'],['text-tail-position','tailPosition']])document.getElementById(id).addEventListener('input',event=>{
       const value=property==='font'?event.target.value:Number(event.target.value);
       if(property!=='font'&&(!event.target.value.trim()||!Number.isFinite(value)))return;
       if(property==='fontSize')this.sizeNavigating=false;
       this.changeStyle({[property]:value});
+    });
+    document.querySelector('#text-font').addEventListener('change',()=>this.focusText());
+    this.node.addEventListener('keydown',event=>{
+      if(!this.active)return;
+      this.caretHidden=false;
+      if(['ArrowUp','ArrowDown'].includes(event.key)&&!event.shiftKey&&!event.ctrlKey){
+        event.preventDefault();
+        const layout=textLayout(this.object),i=this.rowAt(layout,this.captureSelection().start);
+        const row=layout.rows[Math.max(0,Math.min(layout.rows.length-1,i+(event.key==='ArrowUp'?-1:1)))];
+        this.placeCaret(this.closestOffset(row,this.caretX??layout.paddingX,layout));
+      }else this.position();
     });
     for(const[id,property]of[['text-bubble','bubble'],['text-bubble-shadow','bubbleShadow']])document.getElementById(id).addEventListener('change',event=>this.changeStyle({[property]:event.target.checked}));
     for(const mode of ['transparent','white'])document.getElementById('text-background-'+mode).addEventListener('change',()=>{
@@ -55,11 +70,22 @@ export class TextEditor {
     this.node.addEventListener('contextmenu',event=>this.app.editor.contextMenu(event));
     this.node.addEventListener('pointerdown',event=>{
       const point=this.app.editor.point(event),handle=this.app.editor.handleAt(point),object=this.object;
-      if(!handle||!object||event.button!==0)return;
+      if(!object||event.button!==0)return;
       const {x,y}=this.app.editor.localTextPoint(object,point),edge=4/this.app.zoom;
-      if(handle.type!=='move'||x<edge||y<edge||x>object.width-edge||y>object.height-edge){event.stopPropagation();this.app.editor.pointerDown(event);}
+      if(handle&&(handle.type!=='move'||x<edge||y<edge||x>object.width-edge||y>object.height-edge)){
+        this.hideCaret();event.stopPropagation();this.app.editor.pointerDown(event);return;
+      }
+      event.preventDefault();
+      const index=this.hitText(point);
+      this.dragAnchor=event.shiftKey?this.selection.start:index;
+      this.node.setPointerCapture(event.pointerId);
+      this.placeCaret(index,this.dragAnchor);
     });
+    this.node.addEventListener('lostpointercapture',()=>{this.dragAnchor=null;});
     this.node.addEventListener('pointermove',event=>{
+      if(this.dragAnchor!=null && event.buttons===1){
+        this.placeCaret(this.hitText(this.app.editor.point(event)),this.dragAnchor);return;
+      }
       const point=this.app.editor.point(event),handle=this.app.editor.handleAt(point),object=this.object;
       if(!object)return;const{x,y}=this.app.editor.localTextPoint(object,point),edge=4/this.app.zoom;
       if(handle&&(handle.type!=='move'||x<edge||y<edge||x>object.width-edge||y>object.height-edge)){this.app.editor.updateCursor(point);this.node.style.cursor=this.app.editor.overlay.style.cursor;}
@@ -68,6 +94,7 @@ export class TextEditor {
     for(const button of document.querySelectorAll('button[data-text-style]')){button.addEventListener('pointerdown',event=>event.preventDefault());button.addEventListener('click',()=>{const key=button.dataset.textStyle;this.changeStyle({[key]:!this.properties[key]});});}
     document.getElementById('text-font-favorite').addEventListener('click',()=>{const font=document.getElementById('text-font').value;app.prefs.favoriteFonts=app.prefs.favoriteFonts.includes(font)?app.prefs.favoriteFonts.filter(value=>value!==font):[...app.prefs.favoriteFonts,font];app.savePrefs();this.populateFonts();this.syncControls();});
     document.addEventListener('pointerdown',event=>{
+      if(this.active&&!event.target.closest('#text-content'))this.hideCaret();
       if(!event.target.closest('.font-size-combo,#text-size-options'))this.hideSizeMenu();
       if(!this.active||event.target.closest('#text-content,#text-ribbon,#text-size-options,.colors-group,#menu,#modal-root,.tabs'))return;
       if(event.target.closest('#canvas-stage,#viewport,.zoom-controls'))return;
@@ -83,7 +110,7 @@ export class TextEditor {
     this.sizeMenu=document.createElement('div');this.sizeMenu.id='text-size-options';this.sizeMenu.className='font-size-options popup hidden';this.sizeMenu.setAttribute('role','listbox');this.sizeMenu.setAttribute('aria-label','Font sizes');document.body.append(this.sizeMenu);
     for(const size of this.sizes) {
       const option=document.createElement('button');option.type='button';option.textContent=size;option.dataset.size=size;option.setAttribute('role','option');
-      option.addEventListener('pointerdown',event=>event.preventDefault());option.addEventListener('click',()=>{field.value=size;this.changeStyle({fontSize:size});this.hideSizeMenu();this.node.focus();this.restoreSelection(this.selection);});this.sizeMenu.append(option);
+      option.addEventListener('pointerdown',event=>event.preventDefault());option.addEventListener('click',()=>{field.value=size;this.changeStyle({fontSize:size});this.hideSizeMenu();this.focusText();});this.sizeMenu.append(option);
     }
     field.addEventListener('click',()=>this.showSizeMenu());
     toggle.addEventListener('pointerdown',event=>event.preventDefault());toggle.addEventListener('click',()=>this.sizeMenu.classList.contains('hidden')?this.showSizeMenu():this.hideSizeMenu());
@@ -91,7 +118,7 @@ export class TextEditor {
       if(event.key==='ArrowDown'||event.key==='ArrowUp') {
         event.preventDefault();if(this.sizeMenu.classList.contains('hidden'))this.showSizeMenu();else{this.sizeNavigating=true;this.sizeIndex=Math.max(0,Math.min(this.sizes.length-1,this.sizeIndex+(event.key==='ArrowDown'?1:-1)));this.markSize();}
       } else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.hideSizeMenu();}
-      else if(event.key==='Enter'){event.preventDefault();event.stopPropagation();const value=!this.sizeNavigating?Number(field.value):this.sizes[this.sizeIndex];if(Number.isFinite(value)&&value>0){field.value=value;this.changeStyle({fontSize:value});}this.hideSizeMenu();if(this.active){this.node.focus();this.restoreSelection(this.selection);}}
+      else if(event.key==='Enter'){event.preventDefault();event.stopPropagation();const value=!this.sizeNavigating?Number(field.value):this.sizes[this.sizeIndex];if(Number.isFinite(value)&&value>0){field.value=value;this.changeStyle({fontSize:value});}this.hideSizeMenu();this.focusText();}
     });
   }
   markSize(){for(const option of this.sizeMenu.children){const selected=Number(option.dataset.size)===this.sizes[this.sizeIndex];option.classList.toggle('selected',selected);option.setAttribute('aria-selected',String(selected));}this.sizeMenu.children[this.sizeIndex]?.scrollIntoView({block:'nearest'});}
@@ -116,21 +143,86 @@ export class TextEditor {
     field.value=value;
   }
   captureSelection(){
+    if(document.activeElement!==this.node)return this.selection;
     const selected=window.getSelection();if(!selected?.rangeCount||!this.node.contains(selected.anchorNode)||!this.node.contains(selected.focusNode))return this.selection;
     const range=selected.getRangeAt(0),prefix=range.cloneRange();prefix.selectNodeContents(this.node);prefix.setEnd(range.startContainer,range.startOffset);
-    const start=prefix.toString().replace(/\u200b/g,'').length;this.selection={start,end:start+range.toString().replace(/\u200b/g,'').length};return this.selection;
+    const start=prefix.toString().replace(/\u200b/g,'').length;
+    if(start!==this.selection.start||!range.collapsed)this.typingStyle=null;
+    this.selection={start,end:start+range.toString().replace(/\u200b/g,'').length};return this.selection;
+  }
+  hideCaret(){this.caretHidden=true;this.position();}
+  focusText(){
+    if(!this.active)return;
+    this.caretHidden=false;
+    this.node.focus({preventScroll:true});this.restoreSelection(this.selection);this.position();
+  }
+  rowAt(layout,index){
+    return Math.max(0,layout.rows.findLastIndex(row=>row.start<=index));
+  }
+  closestOffset(row,x,layout){
+    const ctx=this.highlight.getContext('2d');
+    let left=layout.paddingX,offset=row.start;
+    for(const run of row.segments){
+      ctx.font=run.font;
+      let prefix='',last=0;
+      for(const char of run.text){
+        prefix+=char;
+        const next=ctx.measureText(prefix).width;
+        if(x<Math.round(left)+(last+next)/2)return offset;
+        last=next;offset+=char.length;
+      }
+      left+=run.width;
+    }
+    return offset;
+  }
+  hitText(point){
+    const {x,y}=this.app.editor.localTextPoint(this.object,point),layout=textLayout(this.object);
+    const row=layout.rows.find((row,i)=>{
+      const next=layout.rows[i+1];
+      return !next||y<(row.baseline+row.descent+next.baseline-next.ascent)/2;
+    });
+    const index=this.closestOffset(row,x-layout.bodyX,layout);
+    let cursor=layout.paddingX+layout.bodyX,offset=row.start;
+    this.hitStyle=null;
+    for(const segment of row.segments){
+      if(x<cursor+segment.width){
+        let n=0;
+        const run=textRuns(this.object).find(r=>{n+=r.text.length;return n>offset;});
+        if(run)this.hitStyle=runStyle(run);
+        break;
+      }
+      offset+=segment.text.length;cursor+=segment.width;
+    }
+    return index;
+  }
+  placeCaret(index,anchor=index){
+    this.typingStyle=anchor===index?this.hitStyle:null;this.hitStyle=null;
+    this.selection={start:Math.min(index,anchor),end:Math.max(index,anchor)};
+    this.focusText();this.syncControls();
   }
   insertPlainText(text){
-    this.restoreSelection(this.captureSelection());const selected=window.getSelection(),range=selected.getRangeAt(0),node=document.createTextNode(text);
-    range.deleteContents();range.insertNode(node);range.setStart(node,text.length);range.collapse(true);selected.removeAllRanges();selected.addRange(range);
-    this.node.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));
+    const {start,end}=this.captureSelection(),runs=textRuns(this.object);
+    text=text.replace(/\r\n?/g,'\n');
+    const style=this.typingStyle||runStyle(this.properties);
+    const before=[],after=[];
+    let offset=0;
+    for(const run of runs){
+      if(start>offset)before.push({...run,text:run.text.slice(0,start-offset)});
+      if(end<offset+run.text.length)after.push({...run,text:run.text.slice(Math.max(0,end-offset))});
+      offset+=run.text.length;
+    }
+    const result=coalesceRuns([...before,{...style,text},...after]);
+    const cursor=start+text.length;
+    this.caretHidden=false;this.typingStyle=null;
+    this.update({text:result.map(run=>run.text).join(''),textRuns:result});
+    this.rebuild({start:cursor,end:cursor});
+    this.syncControls();
   }
   restoreSelection(selection){
     const nodes=[];const walk=document.createTreeWalker(this.node,NodeFilter.SHOW_TEXT);while(walk.nextNode())nodes.push(walk.currentNode);
     const find=offset=>{for(const node of nodes){const length=node.textContent.replace(/\u200b/g,'').length;if(offset<=length){let raw=0,visible=0;while(raw<node.textContent.length&&(visible<offset||node.textContent[raw]==='\u200b')){if(node.textContent[raw]!=='\u200b')visible++;raw++;}return[node,raw];}offset-=length;}return[nodes.at(-1)||this.node,nodes.at(-1)?.textContent.length||0];};
-    const atTyping=selection.start===selection.end&&this.typingAnchor?.node.isConnected&&selection.start===this.typingAnchor.index,
-      atEndLine=selection.start===selection.end&&this.endLineMarker?.isConnected&&selection.start===this.object?.text.length;
-    const range=document.createRange(),[a,x]=atTyping?[this.typingAnchor.node,this.typingAnchor.node.textContent.length]:atEndLine?[this.endLineMarker,1]:find(selection.start),[b,y]=atTyping||atEndLine?[a,x]:find(selection.end);range.setStart(a,x);range.setEnd(b,y);const selected=window.getSelection();this.restoringRange=true;selected.removeAllRanges();selected.addRange(range);this.restoringRange=false;this.selection={...selection};
+    const atEndLine=selection.start===selection.end&&this.endLineMarker?.isConnected&&selection.start===this.object?.text.length;
+    const range=document.createRange(),[a,x]=atEndLine?[this.endLineMarker,1]:find(selection.start),[b,y]=atEndLine?[a,x]:find(selection.end);range.setStart(a,x);range.setEnd(b,y);const selected=window.getSelection();this.restoringRange=true;selected.removeAllRanges();selected.addRange(range);this.restoringRange=false;this.selection={...selection};
   }
   readRuns(){
     const runs=[],base=runStyle(this.object||this.defaults);
@@ -143,7 +235,9 @@ export class TextEditor {
     visit(this.node,base);return coalesceRuns(runs);
   }
   span(run){const span=document.createElement('span');span.textContent=run.text;span.dataset.textStyle=JSON.stringify(runStyle(run));span.style.font=fontCSS(run);span.style.lineHeight=`calc(1.15em + ${Number(this.object?.lineGap)||0}px)`;return span;}
-  rebuild(selection=this.selection){if(!this.object)return;const runs=textRuns(this.object);this.node.replaceChildren(...runs.map(run=>this.span(run)));this.endLineMarker=null;if(this.object.text.endsWith('\n')){const marker=this.span({...runStyle(runs.at(-1)||this.object),text:'\u200b'});this.node.append(marker);this.endLineMarker=marker.firstChild;}if(!this.node.childNodes.length)this.node.append(this.span({...runStyle(this.object),text:''}));this.restoreSelection(selection);this.position();}
+  rebuild(selection=this.selection){if(!this.object)return;const runs=textRuns(this.object);this.node.replaceChildren(...runs.map(run=>this.span(run)));this.endLineMarker=null;if(this.object.text.endsWith('\n')){const marker=this.span({...runStyle(runs.at(-1)||this.object),text:'\u200b'});this.node.append(marker);this.endLineMarker=marker.firstChild;}if(!this.node.childNodes.length)this.node.append(this.span({...runStyle(this.object),text:''}));if(document.activeElement?.closest('#text-ribbon'))this.selection={...selection};
+    else this.restoreSelection(selection);
+    this.position();}
   begin(object=null,rect={x:20,y:20,width:260,height:60}){
     if(this.active&&this.objectId===object?.id){this.node.focus();return;}this.finish();
     if(object)this.app.closeObjectSession();
@@ -152,12 +246,12 @@ export class TextEditor {
     doc.activeLayerId=layer.id;this.creationBefore=object?null:doc.metadata();this.creationDirty=doc.dirty;
     if(!object){const props={...this.defaults,type:'text',text:'',textRuns:[],x:Math.round(rect.x),y:Math.round(rect.y),width:Math.round(rect.width),textBoxWidth:Math.round(rect.width),minHeight:this.defaults.bubble?1:Math.round(rect.height),textColor:this.app.paintColor(1),background:this.defaults.backgroundMode==='color2'?this.app.color2:this.defaults.backgroundMode==='offwhite'?'#feffff':this.defaults.background,bubbleColor:this.app.color1,resampling:'nearest'};
       doc.assertAllocation(rect.width*rect.height*24);const source=textSource(props);props.height=source.height;doc.inTransaction=true;try{object=doc.insert(source,'Text',false,props);}finally{doc.inTransaction=false;}}
-    doc.selected=[object.id];this.before=doc.metadata();this.objectId=object.id;this.modified=false;this.app.tool='text';this.node.classList.remove('hidden');this.selection={start:object.text?.length||0,end:object.text?.length||0};
+    doc.selected=[object.id];this.before=doc.metadata();this.objectId=object.id;this.modified=false;this.app.tool='text';this.node.classList.remove('hidden');this.caretHidden=false;this.selection={start:object.text?.length||0,end:object.text?.length||0};
     this.rebuild();this.app.switchTab('text');this.syncControls();this.app.changedUI();this.node.focus();this.restoreSelection(this.selection);
   }
   update(patch){
     const object=this.object;if(!object)return;
-    try{const candidate={...object,...patch,x:Math.round(object.x),y:Math.round(object.y),resampling:'nearest'},layout=textLayout(candidate);this.app.doc.assertAllocation(layout.width*layout.height*24);const source=textSource(candidate);Object.assign(object,candidate,{source,width:source.width,height:source.height});this.modified=true;this.app.doc.dirty=true;this.position();this.syncControls();this.app.changedUI();}catch(error){this.app.toast(error.message);}
+    try{const candidate={...object,...patch,x:Math.round(patch.x??object.x),y:Math.round(patch.y??object.y),resampling:'nearest'},layout=textLayout(candidate);this.app.doc.assertAllocation(layout.width*layout.height*24);const source=textSource(candidate);Object.assign(object,candidate,{source,width:source.width,height:source.height});this.modified=true;this.app.doc.dirty=true;this.position();this.syncControls();this.app.changedUI();}catch(error){this.app.toast(error.message);}
   }
   changeStyle(patch, filter=null){
     const focused=document.activeElement,keepFocus=focused?.closest('#text-ribbon')&&focused.matches('input,select'),caret=keepFocus&&focused.type==='text'?[focused.selectionStart,focused.selectionEnd]:null,rawValue=keepFocus?focused.value:null;
@@ -171,17 +265,20 @@ export class TextEditor {
     const inline=Object.keys(patch).some(key=>runStyleKeys.includes(key));
     if(this.active&&(!filter||filter(this.object))){
       const selected=this.captureSelection(),object=this.object;
+      if(inline)this.caretHidden=false;
       const globalPatch=Object.fromEntries(Object.entries(patch).filter(([key])=>!runStyleKeys.includes(key)));
       if(inline && Object.keys(globalPatch).length)this.update(globalPatch);
       if(inline){
         if(selected.end>selected.start){const runs=formatRuns(textRuns(object),selected.start,selected.end,patch);this.update({textRuns:runs,...(selected.start===0&&selected.end===object.text.length?patch:{})});this.rebuild(selected);}
         else{
-          const style={...runStyle(this.properties),...patch},span=this.span({...style,text:'\u200b'});this.restoreSelection(selected);const range=window.getSelection().getRangeAt(0);range.insertNode(span);range.setStart(span.firstChild,1);range.collapse(true);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-          this.typingStyle=style;this.typingAnchor={node:span.firstChild,index:selected.start};this.position();this.syncControls();
+          this.typingStyle={...runStyle(this.properties),...this.typingStyle,...patch};
+          this.position();this.syncControls();
         }
-      }else{this.update({...tailPatch(object,patch),...(patch.bubble===true?{minHeight:1}:{})});this.rebuild(selected);}
+      }else{
+        const anchor='tailTipX' in patch ? textLayout(object).bodyX-textLayout({...object,...patch}).bodyX : 0;
+        this.update({x:object.x+anchor,...tailPatch(object,patch),...(patch.bubble===true?{minHeight:1}:{})});this.rebuild(selected);}
     }else{
-      const targets=this.app.doc.selectedObjects.filter(object=>object.type==='text'&&(!filter||filter(object)));if(targets.length&&this.app.selectedEditable())this.app.doc.action('Format text',()=>{for(const object of targets){const candidate={...object,...tailPatch(object,patch),textRuns:inline?formatRuns(textRuns(object),0,object.text.length,patch):object.textRuns};if(patch.bubble)candidate.minHeight=1;const layout=textLayout(candidate);this.app.doc.assertAllocation(layout.width*layout.height*24);const source=textSource(candidate);Object.assign(object,candidate,{source,width:source.width,height:source.height});}});
+      const targets=this.app.doc.selectedObjects.filter(object=>object.type==='text'&&(!filter||filter(object)));if(targets.length&&this.app.selectedEditable())this.app.doc.action('Format text',()=>{for(const object of targets){const candidate={...object,...tailPatch(object,patch),textRuns:inline?formatRuns(textRuns(object),0,object.text.length,patch):object.textRuns};if(patch.bubble)candidate.minHeight=1;const layout=textLayout(candidate);if('tailTipX' in patch)candidate.x+=textLayout(object).bodyX-layout.bodyX;this.app.doc.assertAllocation(layout.width*layout.height*24);const source=textSource(candidate);Object.assign(object,candidate,{source,width:source.width,height:source.height});}});
     }
     this.syncControls();this.app.changedUI();
     if(keepFocus){focused.value=rawValue;focused.focus({preventScroll:true});if(caret)focused.setSelectionRange(...caret);}
@@ -204,17 +301,18 @@ export class TextEditor {
     Object.assign(this.node.style,{left:x*zoom+'px',top:y*zoom+'px',width:layout.boxWidth+'px',height:layout.bodyHeight+'px',padding:layout.paddingY+'px '+layout.paddingX+'px',font:layout.font,lineHeight:`calc(1.15em + ${Number(object.lineGap)||0}px)`,color:'transparent',caretColor:'transparent',transform:`rotate(${object.angle||0}deg) scale(${zoom})`,transformOrigin:'0 0'});
     // Use the rasterizer's row baselines and measured runs, including soft wraps.
     const overlay=this.highlight, {start,end}=this.selection;
-    overlay.classList.remove('hidden');
+    overlay.classList.toggle('hidden',!!this.caretHidden&&start===end);
     const {left,top,transform,transformOrigin}=this.node.style;
     Object.assign(overlay.style,{left,top,transform,transformOrigin});
     overlay.width=layout.boxWidth+2;
-    overlay.height=layout.boxHeight;
+    const pending=start===end?this.typingStyle:null;
+    const extra=pending?Math.ceil(Number(pending.fontSize)*2+8):0;
+    overlay.height=layout.boxHeight+extra;
     const ctx=overlay.getContext('2d');
-    let index=0;
+    const activeRow=this.rowAt(layout,start);
     for(const [i,row] of layout.rows.entries()){
-      const limit=index+row.text.length;
-      const newline=object.text[limit]==='\n';
-      const caret=start===end && start>=index && (start<limit||start===limit&&(newline||i===layout.rows.length-1));
+      let index=row.start;
+      const caret=start===end && i===activeRow;
       let x=layout.paddingX;
       for(const run of row.segments){
         ctx.font=run.font;
@@ -222,9 +320,12 @@ export class TextEditor {
         const at=offset=>Math.round(x)+ctx.measureText(run.text.slice(0,Math.max(0,offset-index))).width;
         const metrics=ctx.measureText('Mg');
         const ascent=metrics.fontBoundingBoxAscent||row.ascent, descent=metrics.fontBoundingBoxDescent||row.descent;
-        if(caret&&start>=index&&start<=stop){
+        if(caret&&start>=index&&(start<=stop||run===row.segments.at(-1))){
+          this.caretX=Math.round(at(start));
+          if(pending)ctx.font=fontCSS(pending);
+          const m=ctx.measureText('Mg'),up=m.fontBoundingBoxAscent||ascent,down=m.fontBoundingBoxDescent||descent;
           ctx.fillStyle=this.properties.textColor||'#111';
-          ctx.fillRect(Math.round(at(start)),row.baseline-ascent,Math.max(1,1/zoom),ascent+descent);
+          ctx.fillRect(this.caretX,Math.max(layout.paddingY,row.baseline-up),Math.max(1,1/zoom),up+down);
           break;
         }
         if(end>index&&start<stop&&start!==end){
@@ -234,10 +335,10 @@ export class TextEditor {
         x+=run.width;
         index=stop;
       }
-      index=limit+Number(newline);
+
     }
   }
-  finish(commit=false){if(!this.active)return;this.hideSizeMenu();const doc=this.app.doc,object=this.object;this.objectId=null;this.typingStyle=null;this.typingAnchor=null;this.highlight.classList.add('hidden');this.node.classList.add('hidden');this.node.blur();if(!object)return;
+  finish(commit=false){if(!this.active)return;this.hideSizeMenu();const doc=this.app.doc,object=this.object;this.objectId=null;this.typingStyle=null;this.highlight.classList.add('hidden');this.node.classList.add('hidden');this.node.blur();if(!object)return;
     if(!(object.text||'').trim()){if(this.creationBefore){doc.restore(this.creationBefore);doc.dirty=this.creationDirty;}else{doc.restore(this.before);doc.selected=[object.id];doc.deleteSelected();}}
     else if(this.modified||this.creationBefore){
       const before=this.creationBefore||this.before,previous=doc.history.undoStack.at(-1);

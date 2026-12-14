@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("desktop", {
   save: (req) => ipcRenderer.invoke("export:save", req),
   copyImage: (data) => ipcRenderer.invoke("clipboard:write", data),
   pasteImage: () => ipcRenderer.invoke("clipboard:read"),
+  useDroppedFolder: (file) => ipcRenderer.invoke("image:drop-folder", webUtils.getPathForFile(file)),
   pathForFile: (file) => webUtils.getPathForFile(file),
   onProject: (fn) => ipcRenderer.on("project:open", (_, data) => fn(data)),
   onSaveBeforeClose: (fn) => ipcRenderer.on("document:save-before-close", fn),

@@ -653,6 +653,19 @@ test("offline CPU AI actually removes background and keeps alpha", async ({
   expect(alpha.subject).toBeLessThan(60000);
   expect(external).toEqual([]);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  // Check real model output as well as the synthetic hard-edge fixture.
+  const contour=await page.evaluate(()=>{
+    const d=paintplus.doc,o=d.selectedObjects[0],bg=d.layers[0].canvas.getContext('2d');
+    bg.fillStyle='red';bg.fillRect(0,0,d.width,d.height);
+    o.width=111;o.height=111;
+    const before=d.composite().toDataURL();
+    paintplus.finishSelection();
+    const after=d.composite().toDataURL();
+    const cutout=d.activeLayer.canvas.getContext('2d').getImageData(0,0,d.width,d.height).data;
+    const partial=cutout.some((v,i)=>i%4===3&&v>0&&v<255);
+    return {match:before===after,partial};
+  });
+  expect(contour).toEqual({match:true,partial:false});
   await page.keyboard.press("Control+z");
   expect(
     await page.evaluate(

@@ -1,7 +1,7 @@
 import "./ui/styles.css";
 import { layout, labels, tools, button } from "./ui/layout.js";
 import { icon, shapeIcon, shapeNames } from "./ui/icons.js";
-import { PaintDocument, createLayer, drawObject, drawLayer, id, snapQuarterTurn } from "./core/document.js";
+import { PaintDocument, createLayer, samplingMode, drawObject, drawLayer, id, snapQuarterTurn } from "./core/document.js";
 import { canvas, cloneCanvas, bmpBytes, colorKey } from "./core/raster.js";
 import { serialize, deserialize, imageCanvas } from "./core/project.js";
 import { resample } from "./core/resample.js";
@@ -21,6 +21,7 @@ const defaultPrefs = {
   assetList: false,
   category: "all",
   assetOwnLayer: true,
+  dropName: true, dropFolder: false,
   aspectLock: true,
   transparentSelection: false,
   handWobble:false,
@@ -140,6 +141,7 @@ export class PaintPlus {
     window.desktop?.onProject(async file => {
       try {
         await this.openDesktopFile(file);
+        if(file.sessionFolder)this.setSessionFolder(file.sessionFolder);
       } catch (e) {
         this.toast(e.message);
       }
@@ -348,8 +350,10 @@ export class PaintPlus {
         if (!committing.length) continue;
         // An opaque base cannot retain a cutout's alpha. Keep the two surfaces separate.
         let target=layer;
-        if(committing.some(object=>object.aiCutout) && !this.doc.layerKey(layer)){
+        if(committing.some(object=>object.aiCutout)){
           target=createLayer(this.doc.width,this.doc.height,"Cutout");
+          target.aiCutout=true;
+          if(this.doc.layerKey(layer))layer.canvas=this.doc.commitSurface(layer);
           this.doc.layers.splice(this.doc.layers.indexOf(layer)+1,0,target);
           this.doc.activeLayerId=target.id;
         }else layer.canvas = this.doc.commitSurface(layer);
@@ -467,31 +471,64 @@ export class PaintPlus {
     }
   }
   shapeShortcutDialog() {
-    const options=shapeNames.map(name=>`<option value="${name}">${this.shapeLabel(name)}</option>`).join('');
-    const rows=['Top','Bottom'].map(label=>`<label class="pin-row">${label}<span></span><select aria-label="${label} shape">${options}</select></label>`).join('');
+    const pins=[...this.prefs.shapeShortcuts];
+    const slots=['Top','Bottom'].map(label=>`<button aria-label="${label} shape"></button>`).join('');
+    const choices=[...document.querySelectorAll('#shapes-popup [data-shape]')].map(button=>{
+      const name=button.dataset.shape;
+      return `<button data-pin="${name}" title="${this.shapeLabel(name)}" aria-label="${this.shapeLabel(name)}">${shapeIcon(name)}</button>`;
+    }).join('');
+    const rows=`<div class="pin-slots">${slots}</div><div class="pin-grid">${choices}</div>`;
     const apply=async enabled=>{
       this.prefs.showShapeShortcuts=enabled;
-      if(enabled)this.prefs.shapeShortcuts=fields.map(field=>field.value);
+      if(enabled)this.prefs.shapeShortcuts=pins;
       this.renderShapeShortcuts();
       this.updateTools();
       this.closeDialog();
       await this.savePrefs();
     };
-    const dialog=this.dialog('Shape shortcuts',`<p>Pin two shapes beside the six tools on Home.</p>${rows}`,[
+    const dialog=this.dialog('Shape shortcuts',`<p>Choose a slot, then click a shape.</p>${rows}`,[
       ...(this.prefs.showShapeShortcuts?[{label:'Remove column',run:()=>apply(false)}]:[]),
       {label:'Cancel',run:()=>this.closeDialog()},
       {label:this.prefs.showShapeShortcuts?'Save changes':'Add column',primary:true,run:()=>apply(true)}
     ]);
-    const fields=[...dialog.querySelectorAll('select')];
-    const refresh=()=>fields.forEach((field,i)=>{
-      field.previousElementSibling.innerHTML=shapeIcon(field.value);
-      for(const option of field.options)option.disabled=option.value===fields[1-i].value;
-    });
-    fields.forEach((field,i)=>{
-      field.value=this.prefs.shapeShortcuts[i];
-      field.onchange=refresh;
-    });
+    const fields=[...dialog.querySelectorAll('.pin-slots button')];
+    let active=0;
+    const refresh=()=>{
+      fields.forEach((field,i)=>{
+        field.innerHTML=shapeIcon(pins[i])+`<span>${i?'Bottom':'Top'}<strong>${this.shapeLabel(pins[i])}</strong></span>`;
+        field.setAttribute('aria-pressed',String(i===active));
+      });
+      for(const button of dialog.querySelectorAll('[data-pin]')){
+        button.setAttribute('aria-pressed',String(button.dataset.pin===pins[active]));
+        button.classList.toggle('other-pin',button.dataset.pin===pins[1-active]);
+      }
+    };
+    fields.forEach((field,i)=>field.onclick=()=>{active=i;refresh();});
+    for(const button of dialog.querySelectorAll('[data-pin]'))button.onclick=()=>{
+      if(pins[1-active]===button.dataset.pin)pins[1-active]=pins[active];
+      pins[active]=button.dataset.pin;
+      active=1-active;refresh();
+    };
     refresh();
+  }
+  bindRepeat(button) {
+    let timer,repeated=false;
+    const stop=()=>clearTimeout(timer);
+    button.addEventListener('pointerdown',event=>{
+      if(event.button!==0)return;
+      stop();repeated=false;
+      button.setPointerCapture(event.pointerId);
+      const repeat=()=>{
+        if(!button.isConnected||button.disabled||!button.hasPointerCapture(event.pointerId))return;
+        repeated=true;button.click();timer=setTimeout(repeat,85);
+      };
+      timer=setTimeout(repeat,450);
+    });
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,stop);
+    window.addEventListener('blur',stop);
+    button.addEventListener('click',event=>{
+      if(repeated&&event.detail){event.preventDefault();event.stopImmediatePropagation();}
+    },true);
   }
   bind() {
     this.prefs.wandMode='new';
@@ -516,11 +553,13 @@ export class PaintPlus {
           }else if(delta<0)field.stepDown();else field.stepUp();
           field.dispatchEvent(new Event('input',{bubbles:true}));
           field.dispatchEvent(new Event('change',{bubbles:true}));
+          if(field.id==='text-size')this.textEditor.focusText();
         };
         wrap.append(step);
         if(delta<0)wrap.append(target);
       }
     }
+    for(const button of document.querySelectorAll('.steps button:not(#text-size-toggle),button.zoom-step'))this.bindRepeat(button);
     document.addEventListener("click", (e) => {
       const action = e.target.closest("[data-action]");
       if (action) {
@@ -600,7 +639,19 @@ export class PaintPlus {
     document.addEventListener("keydown", (e) => this.keyDown(e));
     document.addEventListener('keyup',event=>{if(event.key==='Shift'){this.shiftShortcutsActive=false;this.updateShortcutTable();}});
     window.addEventListener('blur',()=>{this.shiftShortcutsActive=false;this.updateShortcutTable();});
-    for(const [id,key] of [['wand-tolerance','wandTolerance'],['wand-contiguous','wandContiguous'],['wand-merged','wandMerged']]){const field=document.getElementById(id);if(field.type==='checkbox')field.checked=this.prefs[key];else field.value=this.prefs[key];field.addEventListener('change',()=>{this.prefs[key]=field.type==='checkbox'?field.checked:field.type==='number'?Math.max(0,Math.min(255,Math.round(Number(field.value)||0))):field.value;if(field.type==='number')field.value=this.prefs[key];this.savePrefs();});}
+    for(const [id,key] of [['wand-tolerance','wandTolerance'],['wand-contiguous','wandContiguous'],['wand-merged','wandMerged']]){
+      const field=document.getElementById(id);
+      if(field.type==='checkbox')field.checked=this.prefs[key];else field.value=this.prefs[key];
+      const update=()=>{
+        const value=field.type==='checkbox'?field.checked:Math.max(0,Math.min(255,Math.round(Number(field.value)||0)));
+        if(this.prefs[key]===value)return;
+        this.prefs[key]=value;
+        if(key==='wandTolerance')this.editor.retuneWand();
+        this.savePrefs();
+      };
+      if(field.type==='number')field.oninput=()=>{if(field.value!=='')update();};
+      field.onchange=()=>{update();if(field.type==='number')field.value=this.prefs[key];};
+    }
     this.editor.viewport.addEventListener("dragover", (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = "copy";
@@ -624,7 +675,11 @@ export class PaintPlus {
               const source = await imageCanvas(await this.fileURL(file));
               this.finishSelection();
               this.doc.insert(source, file.name, this.prefs.assetOwnLayer, this.insertionOptions());
-              document.querySelector("#filename").value = this.fileName = file.name.replace(/\.[^.]+$/, "");
+              if(this.prefs.dropFolder&&window.desktop){
+                const folder=await desktop.useDroppedFolder(file);
+                if(folder)this.setSessionFolder(folder);
+              }
+              if(this.prefs.dropName)document.querySelector("#filename").value = this.fileName = file.name.replace(/\.[^.]+$/, "");
               this.setTool("move",{preserveSelection:true});
               this.changedUI();
             }
@@ -672,13 +727,24 @@ export class PaintPlus {
       const group = event.target.closest('[data-layer-group]')?.dataset.layerGroup;
       if(group) {
         const members=this.doc.layers.filter(layer=>layer.group===group);
-        this.dialog("Rename group", '<input id="group-name" maxlength="200" aria-label="Group name">',
-          [{label:"Cancel",run:()=>this.closeDialog()}, {label:"Rename",primary:true,run:()=>{
-            const name=document.querySelector("#group-name").value.trim();
-            if(name)this.doc.action("Rename group",()=>members.forEach(layer=>layer.groupName=name));
-            this.closeDialog();
-          }}]);
-        document.querySelector("#group-name").value=members[0].groupName;
+        const header=event.target.closest('[data-layer-group]');
+        if(header.querySelector('input'))return;
+        event.preventDefault();
+        const label=header.querySelector('span'),field=document.createElement('input');
+        field.className='layer-name-input';field.id='group-name';field.maxLength=200;
+        field.setAttribute('aria-label','Group name');field.value=members[0].groupName||'Group';
+        label.hidden=true;header.append(field);
+        field.onkeydown=e=>{
+          e.stopPropagation();
+          if(e.key==='Escape')field.value='';
+          if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();field.blur();}
+        };
+        field.onblur=()=>{
+          const name=field.value.trim();
+          label.hidden=false;field.remove();
+          if(name&&name!==members[0].groupName)this.doc.action("Rename group",()=>members.forEach(layer=>layer.groupName=name));
+        };
+        field.focus();field.select();
         return;
       }
       const name=event.target.closest('.layer-name');if(name&&!event.target.closest('input')){event.preventDefault();this.renameLayer(name.closest('.layer-row').dataset.id);}});
@@ -1541,14 +1607,14 @@ export class PaintPlus {
     const previousTransparency = this.prefs.transparentSelection;
     this.dialog(
       "PaintPlus settings",
-      `<div class="check-row">${[['rulers','Rulers'],['statusBar','Status bar'],['grid','Gridlines']].map(([key,label])=>`<label><input id="pref-${key}" type="checkbox" ${this.prefs[key]?'checked':''}> ${label}</label>`).join(' ')}</div><label class="check-row"><input id="pref-export-alpha" type="checkbox" ${this.prefs.keepExportTransparency?"checked":""}> Keep transparency in saved PNG/WebP images (uncheck to fill with white)</label><label class="check-row"><input id="pref-own-layer" type="checkbox" ${this.prefs.assetOwnLayer ? "checked" : ""}> Insert assets on their own layer</label><label class="check-row"><input id="pref-aspect" type="checkbox" ${this.prefs.aspectLock ? "checked" : ""}> Maintain aspect ratio while resizing objects</label><label class="check-row"><input id="pref-transparent" type="checkbox" ${this.prefs.transparentSelection ? "checked" : ""}> Transparent selection (Color 2)</label><label class="check-row"><input id="pref-smooth" type="checkbox" ${this.prefs.smoothPreview ? "checked" : ""}> Smooth preview while resizing</label><div class="prefs-row"><label>Selection behavior</label><select id="pref-selection-mode"><option value="paint" ${this.prefs.selectionMode === "paint" ? "selected" : ""}>Paint: click outside to commit</option><option value="persistent" ${this.prefs.selectionMode === "persistent" ? "selected" : ""}>Keep floating selections editable</option></select></div><label class="check-row"><input id="pref-grow-paste" type="checkbox" ${this.prefs.growCanvasOnPaste ? "checked" : ""}> Expand the canvas to fit larger pasted images</label><div class="prefs-row"><label>Fill tolerance (0 = exact)</label><input id="pref-tolerance" type="number" min="0" max="100" value="${this.prefs.fillTolerance}"></div><p>True PNG alpha is always preserved. Color-2 transparency removes only exact matches and applies to floating pixel selections. Right-click a palette color to set Color 2.</p>`,
+      `<div class="check-row">${[['rulers','Rulers'],['statusBar','Status bar'],['grid','Gridlines']].map(([key,label])=>`<label><input id="pref-${key}" type="checkbox" ${this.prefs[key]?'checked':''}> ${label}</label>`).join(' ')}</div><label class="check-row"><input id="pref-export-alpha" type="checkbox" ${this.prefs.keepExportTransparency?"checked":""}> Keep transparency in saved PNG/WebP images (uncheck to fill with white)</label><label class="check-row"><input id="pref-own-layer" type="checkbox" ${this.prefs.assetOwnLayer ? "checked" : ""}> Insert assets on their own layer</label><label class="check-row"><input id="pref-aspect" type="checkbox" ${this.prefs.aspectLock ? "checked" : ""}> Maintain aspect ratio while resizing objects</label><label class="check-row"><input id="pref-transparent" type="checkbox" ${this.prefs.transparentSelection ? "checked" : ""}> Transparent selection (Color 2)</label><label class="check-row"><input id="pref-smooth" type="checkbox" ${this.prefs.smoothPreview ? "checked" : ""}> Smooth preview while resizing</label><div class="prefs-row"><label>Selection behavior</label><select id="pref-selection-mode"><option value="paint" ${this.prefs.selectionMode === "paint" ? "selected" : ""}>Paint: click outside to commit</option><option value="persistent" ${this.prefs.selectionMode === "persistent" ? "selected" : ""}>Keep floating selections editable</option></select></div><fieldset class="drop-settings"><legend>Quick Save for dropped images</legend><label><input id="pref-dropName" type="checkbox" ${this.prefs.dropName?'checked':''}> Use the file name</label><label><input id="pref-dropFolder" type="checkbox" ${this.prefs.dropFolder?'checked':''}> Use its folder for this session</label></fieldset><label class="check-row"><input id="pref-grow-paste" type="checkbox" ${this.prefs.growCanvasOnPaste ? "checked" : ""}> Expand the canvas to fit larger pasted images</label><div class="prefs-row"><label>Fill tolerance (0 = exact)</label><input id="pref-tolerance" type="number" min="0" max="100" value="${this.prefs.fillTolerance}"></div><p>True PNG alpha is always preserved. Color-2 transparency removes only exact matches and applies to floating pixel selections. Right-click a palette color to set Color 2.</p>`,
       [
         { label: "Cancel", run: () => this.closeDialog() },
         {
           label: "Save settings",
           primary: true,
           run: () => {
-            for(const key of ['rulers','statusBar','grid'])this.prefs[key]=document.querySelector('#pref-'+key).checked;
+            for(const key of ['rulers','statusBar','grid','dropName','dropFolder'])this.prefs[key]=document.querySelector('#pref-'+key).checked;
             this.applyPrefs();
             this.prefs.keepExportTransparency=document.querySelector("#pref-export-alpha").checked;
             this.prefs.assetOwnLayer =
@@ -1719,7 +1785,7 @@ export class PaintPlus {
             source,
             o.width,
             o.height,
-            o.resampling,
+            samplingMode(o),
           );
           drawObject(ctx, {
             ...o,
@@ -1781,10 +1847,16 @@ export class PaintPlus {
     this.doc.dirty = false;if(this.doc.transientSelection)this.doc.transientSelection.dirty=false;
     this.changedUI();
   }
+  setSessionFolder(folder) {
+    this.sessionFolder=folder;
+    document.querySelector('[data-action=choose-output]').title='Quick Save this session · '+folder;
+  }
   async chooseOutput() {
     if (window.desktop) {
       const dir = await window.desktop.chooseFolder("output");
       if (dir) {
+        this.sessionFolder=null;
+        document.querySelector('[data-action=choose-output]').title='Quick Save folder · '+dir.path;
         this.settings.outputFolder = dir.path;
         document.querySelector("#output-folder").textContent = dir.path;
         document.querySelector("#output-folder").title = dir.path;
@@ -1814,7 +1886,7 @@ export class PaintPlus {
       this.toast("Enter a valid Windows filename.");
       return;
     }
-    if (window.desktop && !this.settings.outputFolder) {
+    if (window.desktop && !this.sessionFolder && !this.settings.outputFolder) {
       await this.chooseOutput();
       if (!this.settings.outputFolder) return;
     }
@@ -2421,6 +2493,7 @@ export class PaintPlus {
       this.doc.action("AI Remove Background", () => {
         object.source = source;
         if(object.id)object.aiCutout = true;
+        else this.doc.activeLayer.aiCutout=true;
         object.transparentColor = null;
       });
       this.tool = this.selectionOrigin||"select";

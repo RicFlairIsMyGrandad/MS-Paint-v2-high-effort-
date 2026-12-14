@@ -59,6 +59,9 @@ export function hitObject(o, x, y) {
   const p = localPoint(o, x, y);
   return p.x >= 0 && p.y >= 0 && p.x <= o.width && p.y <= o.height;
 }
+export function samplingMode(object) {
+  return object.aiCutout && object.resampling !== 'nearest' ? 'cutout' : object.resampling;
+}
 export function drawObject(ctx, o, quality = true, layerKey = null) {
   ctx.save();
   const q=quarterTurn(o.angle||0),position=q===null?o:snapQuarterTurn({...o});
@@ -71,24 +74,27 @@ export function drawObject(ctx, o, quality = true, layerKey = null) {
   ctx.imageSmoothingQuality = "high";
   let src = o.transparentColor ? keyedSource(o.source,o.transparentColor) : o.source;
   if(layerKey&&layerKey!==o.transparentColor)src=keyedSource(src,layerKey);
-  if(quality&&o.resampling!=='nearest'&&o.smoothPreview!==false)src=resizeForDrawing(src,o.width,o.height);
-  if(src.width===o.width&&src.height===o.height&&q!==null)ctx.imageSmoothingEnabled=false;
+  if(quality&&o.resampling!=='nearest'&&o.smoothPreview!==false)src=resizeForDrawing(src,o.width,o.height,samplingMode(o));
+  // Large cutouts above the preview buffer budget must not fall back to
+  // a ringing browser filter. A pixel sample keeps their empty border clear.
+  if((src.width===o.width&&src.height===o.height&&q!==null)||
+      (o.aiCutout&&(src.width!==Math.round(o.width)||src.height!==Math.round(o.height))))ctx.imageSmoothingEnabled=false;
   ctx.drawImage(src, -o.width / 2, -o.height / 2, o.width, o.height);
   ctx.restore();
 }
 const keyed = new WeakMap();
 const resized = new WeakMap();
 const layerKeys = new WeakMap();
-export function resizeForDrawing(source,width,height){
+export function resizeForDrawing(source,width,height,mode='lanczos'){
   const w=Math.max(1,Math.round(width)),h=Math.max(1,Math.round(height));
   if(w===source.width&&h===source.height)return source;
-  const cached=resized.get(source);if(cached?.w===w&&cached.h===h)return cached.canvas;
+  const cached=resized.get(source);if(cached?.w===w&&cached.h===h&&cached.mode===mode)return cached.canvas;
   // Avoid an unbounded family of previews while dragging; retain one size.
   if(w*h*4+w*source.height*16+source.width*source.height*4>192*1024*1024)return source;
   const pixels=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
   const output=canvas(w,h),context=output.getContext('2d'),image=context.createImageData(w,h);
-  image.data.set(resamplePixels(pixels,source.width,source.height,w,h,'lanczos'));context.putImageData(image,0,0);
-  resized.set(source,{w,h,canvas:output});return output;
+  image.data.set(resamplePixels(pixels,source.width,source.height,w,h,mode));context.putImageData(image,0,0);
+  resized.set(source,{w,h,mode,canvas:output});return output;
 }
 function keyedSource(source,color){
   const cached=keyed.get(source);if(cached?.color===color)return cached.canvas;
@@ -440,6 +446,7 @@ export class PaintDocument {
       const sourceImage=ctx.createImageData(w,h);sourceImage.data.set(lifted);ctx.putImageData(sourceImage,0,0);
       const erasedImage=raster.createImageData(w,h);erasedImage.data.set(erased);raster.putImageData(erasedImage,x,y);
       const object={id:id(),name:targets.length>1?l.name+' selection':'Selection',source:src,x,y,width:w,height:h,angle:0,flipH:false,flipV:false,resampling:'lanczos',type:'selection',transparentColor};
+      if(l.aiCutout && lifted.some((v,i)=>i%4===3 && v<255))object.aiCutout=true;
       l.objects.push(object);objects.push(object);
     }
     this.selected=objects.map(object=>object.id);
@@ -555,7 +562,7 @@ export class PaintDocument {
           src,
           Math.max(1, Math.round(o.width)),
           Math.max(1, Math.round(o.height)),
-          o.resampling,
+          samplingMode(o),
         ),
       );
     }

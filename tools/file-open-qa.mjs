@@ -73,16 +73,42 @@ await launch(project,async page=>{
   await page.waitForFunction(()=>document.querySelector('#display').width===45);
   await verifyProject(page);
 });
-await launch(png,async page=>{
+const nearby=join(assets,'Session sample.png');
+await writeFile(nearby,await readFile(png));
+await launch(nearby,async page=>{
   await page.waitForFunction(()=>document.querySelector('#display').width===45);
-  assert.equal(await page.inputValue('#filename'),'Blue sample');
+  assert.equal(await page.inputValue('#filename'),'Session sample');
+  await page.evaluate(()=>paintplus.quickSave());
+  assert.deepEqual(await readFile(join(assets,'Session sample (2).png')),await readFile(png));
   assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelector('#display').getContext('2d').getImageData(1,1,1,1).data)),[0,128,0,255]);
+});
+await launch(null,async page=>{
+  await page.fill('#filename','Back home');
+  await page.evaluate(()=>paintplus.quickSave());
+  assert((await readFile(join(root,'Back home.png'))).length>0);
+  await page.evaluate(()=>{
+    paintplus.prefs.dropName=false;
+    paintplus.prefs.dropFolder=true;
+    const input=document.createElement('input');
+    input.type='file';input.id='native-drop';document.body.append(input);
+  });
+  await page.setInputFiles('#native-drop',nearby);
+  await page.evaluate(()=>{
+    const transfer=new DataTransfer();
+    transfer.items.add(document.querySelector('#native-drop').files[0]);
+    document.querySelector('#viewport').dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true}));
+  });
+  await page.waitForFunction(path=>paintplus.sessionFolder===path,assets);
+  assert.equal(await page.inputValue('#filename'),'Back home');
+  await page.evaluate(()=>paintplus.quickSave());
+  assert((await readFile(join(assets,'Back home.png'))).length>0);
+  assert.equal(JSON.parse(await readFile(join(profile,'settings.json'),'utf8')).outputFolder,root);
 });
 if(windows && process.env.GITHUB_ACTIONS && process.env.PAINTPLUS_TEST_EXECUTABLE){
   const command=execFileSync('reg.exe',['query','HKCU\\Software\\Classes\\PaintPlus.PNG\\shell\\open\\command','/ve'],{encoding:'utf8'});
   assert(command.includes(`"${executablePath}" "%1"`),'Incorrect PNG Open With command');
   const report='docs/windows-install-test-results.json';
   const results=JSON.parse((await readFile(report,'utf8')).replace(/^\uFEFF/,''));
-  await writeFile(report,JSON.stringify({...results,pngOpenWithCommand:true,projectDialog:true,projectLaunch:true,pngLaunch:true,independentFolders:true,replace:true},null,2));
+  await writeFile(report,JSON.stringify({...results,sessionFolder:true,dropFolder:true,pngOpenWithCommand:true,projectDialog:true,projectLaunch:true,pngLaunch:true,independentFolders:true,replace:true},null,2));
 }
 console.log('PASS: independent folders, numbered Save, Replace, project dialog, project and PNG executable arguments, visible pixels');

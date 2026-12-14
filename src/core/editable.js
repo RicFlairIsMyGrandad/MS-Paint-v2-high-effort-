@@ -64,22 +64,33 @@ export function textSource(object) {
   if (object.bubble) {
     const outline = Math.max(1, Math.min(32, Number(object.bubbleWidth) || 3)), inset = outline / 2 + 1;
     const mask = canvas(source.width,source.height), ctx = mask.getContext('2d');
-    const bubble=()=>speechBubblePath(ctx,layout.bodyX+inset,inset,layout.boxWidth-inset*2,layout.boxHeight-inset*2,Number.isFinite(object.tailTipY)?{...layout.tail,left:layout.tail.left-inset,tipX:layout.tail.tipX-inset}:true);
+    // Rasterize the same left-facing mask for both orientations. Reflect the
+    // entire mask (including both cubic curves), before shadows and glyphs.
+    const tip = layout.tail;
+    const mirrored = Number.isFinite(object.tailTipY) && tip.tipX > tip.left + tip.width / 2;
+    const bodyX = mirrored ? layout.width - layout.bodyX - layout.boxWidth : layout.bodyX;
+    const left = mirrored ? layout.boxWidth - tip.left - tip.width : tip.left;
+    const tipX = mirrored ? layout.boxWidth - tip.tipX : tip.tipX;
+    const bubble=()=>speechBubblePath(ctx,bodyX+inset,inset,layout.boxWidth-inset*2,layout.boxHeight-inset*2,Number.isFinite(object.tailTipY)?{...tip,left:left-inset,tipX:tipX-inset}:true);
     ctx.beginPath();bubble();
     ctx.fillStyle='#ffffff';ctx.fill();const filling=ctx.getImageData(0,0,source.width,source.height).data;
     ctx.clearRect(0,0,source.width,source.height);ctx.beginPath();bubble();ctx.lineWidth=outline;ctx.strokeStyle='#ffffff';ctx.stroke();
     const line=ctx.getImageData(0,0,source.width,source.height).data, pixels=context.createImageData(source.width,source.height);
     const rgb=color=>[1,3,5].map(index=>parseInt(color.slice(index,index+2),16)), stroke=rgb(object.bubbleColor||'#000000'), fill=rgb(object.background||'#ffffff');
     const offset=object.bubbleShadow?Math.max(0,Math.min(100,Math.round(Number(object.shadowOffset)||0))):0;
+    const maskIndex = index => mirrored
+      ? index + (source.width - 1 - 2 * ((index / 4) % source.width)) * 4
+      : index;
     for(let index=0;index<pixels.data.length;index+=4) {
+      const sample=maskIndex(index);
       if(object.bubbleShadow && offset) {
-        const x=(index/4)%source.width-offset,y=Math.floor(index/4/source.width)-offset,behind=(y*source.width+x)*4;
-        if(x>=0&&y>=0&&(filling[behind+3]>=128||line[behind+3]>=128)&&filling[index+3]<128&&line[index+3]<128) {
+        const x=(index/4)%source.width-offset,y=Math.floor(index/4/source.width)-offset,behind=maskIndex((y*source.width+x)*4);
+        if(x>=0&&y>=0&&(filling[behind+3]>=128||line[behind+3]>=128)&&filling[sample+3]<128&&line[sample+3]<128) {
           pixels.data.set([128,128,128,255],index);
         }
       }
-      if(line[index+3]>=128) {pixels.data.set(stroke,index);pixels.data[index+3]=255;}
-      else if(object.opaque && filling[index+3]>=128){pixels.data.set(fill,index);pixels.data[index+3]=255;}
+      if(line[sample+3]>=128) {pixels.data.set(stroke,index);pixels.data[index+3]=255;}
+      else if(object.opaque && filling[sample+3]>=128){pixels.data.set(fill,index);pixels.data[index+3]=255;}
     }
     context.putImageData(pixels,0,0);
   } else if (object.opaque) { context.fillStyle=object.background||'#ffffff';context.fillRect(0,0,source.width,source.height); }

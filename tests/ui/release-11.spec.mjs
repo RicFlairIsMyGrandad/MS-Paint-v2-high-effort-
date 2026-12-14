@@ -45,7 +45,8 @@ test('layer focus clears lifted pixels and named groups survive file input',asyn
   await page.click('[data-action=toggle-group]');
   await page.locator('.layer-group-header').dblclick();
   await page.fill('#group-name','Faces');
-  await page.getByRole('button',{name:'Rename',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('#group-name').press('Enter');
   const data=await page.evaluate(async()=>{
     const bytes=await paintplus.exportBytes('paintplus');
     paintplus.doc.dirty=false;
@@ -192,8 +193,8 @@ test('two optional shapes persist, draw in one click and can be changed or remov
   const pins=page.locator('.tool-grid .pinned-shape');
   await expect(pins).toHaveCount(0);
   await settings.click();
-  await expect(page.getByLabel('Top shape')).toHaveValue('line');
-  await expect(page.getByLabel('Bottom shape')).toHaveValue('rectangle');
+  await expect(page.getByLabel('Top shape')).toContainText('Line');
+  await expect(page.getByLabel('Bottom shape')).toContainText('Rectangle');
   await page.getByText('Add column',{exact:true}).click();
   expect(await original()).toEqual(six);
   await page.reload();
@@ -207,8 +208,10 @@ test('two optional shapes persist, draw in one click and can be changed or remov
   await page.mouse.move(box.x+175,box.y+130);await page.mouse.up();
   expect(await page.evaluate(()=>paintplus.doc.selectedObjects[0].shapeName)).toBe('rectangle');
   await settings.click();
-  await page.getByLabel('Top shape').selectOption('ellipse');
-  await page.getByLabel('Bottom shape').selectOption('heart');
+  await page.getByLabel('Top shape').click();
+  await page.click('[data-pin=ellipse]');
+  await page.getByLabel('Bottom shape').click();
+  await page.click('[data-pin=heart]');
   await page.getByText('Save changes',{exact:true}).click();
   await pins.first().click();
   expect(await page.evaluate(()=>paintplus.shape)).toBe('ellipse');

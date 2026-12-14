@@ -50,25 +50,30 @@ export function richLayout(object) {
   const pad=key=>object.bubble?Math.max(0,Math.min(100,Number(object[key]??object.padding)||0))+inset:0;
   const paddingX=pad('paddingX'),paddingY=pad('paddingY'),padding=paddingX;
   const available = Math.max(1,boxWidth-paddingX*2), context=canvas(1,1).getContext('2d'), base=runStyle(object), runs=textRuns(object), characters=[];
-  for(const run of runs) for(const character of Array.from(run.text.replace(/\r\n?/g,'\n'))) characters.push({character,style:run});
+  let charOffset=0;
+  for(const run of runs) for(const character of Array.from(run.text.replace(/\r\n?/g,'\n'))) {
+    characters.push({character,style:run,offset:charOffset});
+    charOffset+=character.length;
+  }
   const groups = chars => coalesceRuns(chars.map(item=>({...item.style,text:item.character})));
   const measure = chars => groups(chars).reduce((sum,run)=>{context.font=fontCSS(run);return sum+context.measureText(run.text).width;},0);
-  const lines=[];let line=[], lastBreak=-1;
+  const lines=[];let line=[], lastBreak=-1, lineStart=0, emptyStyle=base;
+  const addLine=chars=>lines.push({chars,start:chars[0]?.offset??lineStart,emptyStyle});
   for(const item of characters) {
-    if(item.character==='\n'){lines.push(line);line=[];lastBreak=-1;continue;}
+    if(item.character==='\n'){addLine(line);lineStart=item.offset+1;emptyStyle=item.style;line=[];lastBreak=-1;continue;}
     line.push(item);
     if(/\s/.test(item.character))lastBreak=line.length-1;
     if(line.length>1 && measure(line)>available) {
       const cut=lastBreak>=0 && lastBreak<line.length-1?lastBreak+1:line.length-1;
-      lines.push(line.slice(0,cut));line=line.slice(cut);
+      addLine(line.slice(0,cut));lineStart=item.offset;line=line.slice(cut);
       while(line[0] && /\s/.test(line[0].character))line.shift();
       lastBreak=-1;line.forEach((item,index)=>{if(/\s/.test(item.character))lastBreak=index;});
     }
   }
-  lines.push(line);
+  addLine(line);
   let baseline=0,previousDescent=0,previousLeading=0,bottom=0;const rows=[];
-  for(const chars of lines) {
-    const segments=groups(chars);if(!segments.length)segments.push({...base,text:''});
+  for(const {chars,start,emptyStyle} of lines) {
+    const segments=groups(chars);if(!segments.length)segments.push({...emptyStyle,text:''});
     let ascent=0,descent=0,actualDescent=0,pixels=0;
     for(const segment of segments) {
       context.font=fontCSS(segment);const metrics=context.measureText('Mg'),actual=context.measureText(segment.text||'Mg');
@@ -80,7 +85,7 @@ export function richLayout(object) {
     }
     const leading=Math.max(0,pixels*1.15-ascent-descent), gap=Math.max(-100,Math.min(200,Number(object.lineGap)||0));
     baseline=rows.length?baseline+Math.max(1,previousDescent+ascent+(previousLeading+leading)/2+gap):paddingY+ascent;
-    const row={segments,baseline:Math.round(baseline),ascent,descent,text:chars.map(item=>item.character).join('')};
+    const row={start,segments,baseline:Math.round(baseline),ascent,descent,text:chars.map(item=>item.character).join('')};
     rows.push(row);bottom=Math.max(bottom,row.baseline+actualDescent);
     for(const segment of segments)if(segment.underline)bottom=Math.max(bottom,underlineY(segment,row.baseline)+underlineThickness(segment));
     previousDescent=descent;previousLeading=leading;

@@ -28,6 +28,7 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ]);
+let sessionFolder=null;
 let win,
   settings = { preferences: {}, outputFolder: null },
   dirty = false,
@@ -93,7 +94,10 @@ async function openStartupFile(file) {
   if (path.extname(file).toLowerCase() === ".paintplus") {
     if ((await fs.stat(file)).size > 500 * 1024 * 1024) throw new Error("Project file is too large.");
     payload = { project: await fs.readFile(file, "utf8"), path: file };
-  } else payload = await readImage(file);
+  } else {
+    payload = await readImage(file);
+    payload.sessionFolder = sessionFolder = path.dirname(file);
+  }
   allowedWrites.add(file);
   win.webContents.send("project:open", payload);
 }
@@ -171,12 +175,13 @@ function setupIPC() {
     const r = await dialog.showOpenDialog(win, {
       title:
         kind === "output" ? "Choose Quick Save folder" : "Add asset folder",
-      defaultPath: kind === "output" ? settings.outputFolder || undefined : settings.assetFolder,
+      defaultPath: kind === "output" ? sessionFolder || settings.outputFolder || undefined : settings.assetFolder,
       properties: ["openDirectory", "createDirectory"],
     });
     if (r.canceled) return null;
     const folder = r.filePaths[0];
     if (kind === "output") {
+      sessionFolder=null;
       settings.outputFolder = folder;
       await saveSettings();
       return { path: folder };
@@ -208,6 +213,12 @@ function setupIPC() {
       truncated: images.length >= 5000,
     };
   });
+  ipcMain.handle("image:drop-folder", async (_, file) => {
+    if (!okString(file) || !path.isAbsolute(file) || !extensions.has(path.extname(file).toLowerCase()))return null;
+    if (!(await fs.stat(file)).isFile())return null;
+    sessionFolder=path.dirname(file);
+    return sessionFolder;
+  });
   ipcMain.handle("image:read", (_, file) => readImage(file));
   ipcMain.handle("image:thumbnail", async (_, file) => {
     const image = await readImage(file),
@@ -237,10 +248,11 @@ function setupIPC() {
       throw new Error("Choose a valid Windows filename.");
     let file;
     if (req.quick) {
-      if (!settings.outputFolder)
+      const folder = sessionFolder || settings.outputFolder;
+      if (!folder)
         throw new Error("Choose an output folder first.");
       const base = path.join(
-        settings.outputFolder,
+        folder,
         req.name + "." + req.format,
       );
       file = base;
@@ -249,7 +261,7 @@ function setupIPC() {
         try {
           await fs.access(file);
           file = path.join(
-            settings.outputFolder,
+            folder,
             req.name + " (" + i++ + ")." + req.format,
           );
         } catch {

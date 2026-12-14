@@ -144,12 +144,25 @@ export class Editor {
   }
   selectWand(point,event={}) {
     const d=this.doc,previous=this.wandSelection?.doc===d&&this.wandSelection.ids.every(id=>d.selected.includes(id))&&d.selectionUnchanged()?this.wandSelection.mask:null;
-    this.app.finishSelection();d.assertAllocation(d.width*d.height*24);
+    const mode=event.shiftKey&&event.altKey?'intersect':event.shiftKey?'add':event.altKey?'subtract':this.app.prefs.wandMode;
+    this.sampleWand({point,mode,previous:mode==='new'?null:previous});
+  }
+  retuneWand(){
+    const state=this.wandSelection,d=this.doc;
+    if(state?.seed&&state.doc===d&&d.selectionUnchanged()&&state.ids.every(id=>d.selected.includes(id)))
+      this.sampleWand(state.seed);
+  }
+  sampleWand(seed){
+    const d=this.doc,{point,previous,mode}=seed;
+    // Restore the original pixels before resampling. A lifted selection leaves
+    // a hole in the active layer and must never be sampled as its own input.
+    this.app.finishSelection();
+    d.assertAllocation(d.width*d.height*24);
     const source=this.app.prefs.wandMerged?d.composite():canvas(d.width,d.height);
     if(!this.app.prefs.wandMerged)drawLayer(source.getContext('2d'),d.activeLayer,d.layerKey(d.activeLayer));
     const next=colorSelection(source,point.x,point.y,this.app.prefs.wandTolerance,this.app.prefs.wandContiguous);
-    const mode=event.shiftKey&&event.altKey?'intersect':event.shiftKey?'add':event.altKey?'subtract':this.app.prefs.wandMode;
     this.applyWand(combineMasks(previous,next,mode));
+    if(this.wandSelection)this.wandSelection.seed=seed;
   }
   invertWand(){const state=this.wandSelection;if(state?.doc!==this.doc||!this.doc.selectionUnchanged())return this.app.toast('Make a magic wand selection before inverting it.');this.applyWand(Uint8Array.from(state.mask,value=>value?0:1));}
   localTextPoint(object, point) { return localPoint(object, point.x, point.y); }
@@ -724,6 +737,10 @@ export class Editor {
     if (!this.drag) return;
     const drag=this.drag, clickText=drag.type==='move' && Math.hypot(drag.start.x-this.point(e).x,drag.start.y-this.point(e).y)<1 ? this.doc.selectedObjects.find(object=>['text','lettering'].includes(object.type)) : null;
     this.finishDrag();
+    if(this.app.textEditor.active&&['resize','rotate','move','tail'].includes(drag.type)){
+      this.app.textEditor.hideCaret();
+      this.app.textEditor.node.focus({preventScroll:true});
+    }
     if(clickText&&!this.app.textEditor.active&&!this.app.letteringEditor.active)this.app.editText(clickText);
     if (this.overlay.hasPointerCapture(e.pointerId))
       this.overlay.releasePointerCapture(e.pointerId);
