@@ -3,17 +3,19 @@
 A local Windows Paint-style editor with layers, assets, editable shapes and text,
 and offline background removal.
 
-**[Download PaintPlus 1.0.11 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.11-x64.exe)**
+**[Download PaintPlus 1.0.12 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.12-x64.exe)**
 
-[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.11-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.11.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
+[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.12-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.12.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
 
 ![Running PaintPlus editor with the optional shape shortcuts](docs/screenshots/shape-shortcuts.png)
 
-[Shape shortcut picker](docs/screenshots/shape-picker.png)
+[Shape shortcut picker](docs/screenshots/shape-picker.png) · [What's new in 1.0.12](docs/RELEASE-1.0.12.md)
+
+![Left and right speech tails drawn in PaintPlus](docs/screenshots/mirrored-tails.png)
 
 ## Install
 
-1. Download **PaintPlus-Setup-1.0.11-x64.exe** and run it on a 64-bit Windows 10 or
+1. Download **PaintPlus-Setup-1.0.12-x64.exe** and run it on a 64-bit Windows 10 or
    Windows 11 computer. The installer can update an existing PaintPlus installation.
 2. Close PaintPlus before upgrading. Choose the installation folder and complete the wizard. Open PaintPlus from
    the desktop or Start menu shortcut. Node.js, Python and other developer tools
@@ -26,18 +28,18 @@ The portable EXE runs without installation. Both downloads include the AI model
 and runtime. There are no model downloads, online AI calls or telemetry. Uninstall
 preserves projects, source assets and user preferences.
 
-Version 1.0.11 includes the earlier blank-window startup fixes: software rendering
+Version 1.0.12 includes the earlier blank-window startup fixes: software rendering
 on Windows, ASAR-aware resource loading, correct script/WASM types, a visible
 startup error screen and diagnostics at `%APPDATA%\PaintPlus\startup.log`.
 The [Windows installation and file-opening checks](docs/TESTING.md) passed on Windows Server 2022 and 2025 using the exact installer above.
 
-Installer SHA-256 `2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394ed2a`
+Installer SHA-256 `3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882`
 
 ## Editing
 
 - Home puts the two selection tools and Text above four direct transforms. The gear next to Help opens Settings, including Rulers and Status bar.
-- Choose **Aa** to preview typed text. Use the minus and plus buttons beside font size to step through presets. **Flip tail** mirrors a speech bubble tail.
-- The Shapes dropdown sits below the six tools. Its first row ends with both pointing hands. Click **+** beside Shapes to add two one-click shortcuts. Choose the top and bottom shapes, then Add column. Use **+** again to change them or remove the column.
+- Choose **Aa** to preview typed text. Use the minus and plus buttons beside font size to step through presets. **Flip tail** mirrors the entire curve and tip. Choosing a font returns typing to the canvas. Press Enter after typing a custom size. Dragging a box handle hides the caret until the next click inside or keystroke.
+- The Shapes dropdown sits below the six tools. Its first row ends with both pointing hands. Click **+** beside Shapes to add two one-click shortcuts. Click a slot, choose its icon in the gallery, then choose the other icon and click Add column. Outline and Fill appear after Quick Save. Use **+** again to change them or remove the column.
 - Zoom uses only Paint's eleven fixed levels (12.5% through 800%). Image pixels
   stay sharp and selection handles keep a constant screen size. Top and side rulers
   align with canvas pixels at every level and while scrolling.
@@ -103,7 +105,7 @@ Installer SHA-256 `2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394e
 - Magic wand offers tolerance 0–255, contiguous/all matches, active/all-layer
   sampling and keyboard modifiers. Open the wand gear to sample all layers. Its options appear only after selecting
   an area, at the far right of Home; earlier groups retain their positions and
-  tolerance displays all three digits. Shift adds, Alt subtracts, Shift+Alt
+  tolerance displays all three digits. Changing tolerance recalculates the last click until the selection is moved or transformed. Hold the step buttons to repeat. Shift adds, Alt subtracts, Shift+Alt
   intersects; Invert is in its options. Move/resize/rotate or Delete masked pixels
   while preserving holes and destination pixels. Ctrl+A selects the whole canvas
   with the wand; Ctrl+D deselects and Ctrl+Shift+D duplicates.
@@ -140,7 +142,7 @@ Installer SHA-256 `2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394e
   save the mode; older projects keep their keyed appearance. The bottom paper
   canvas erases to Color 2; alpha-mode upper layers erase to transparency.
   Double-click a layer name or right-click → Rename layer to edit it in place.
-  Eye double-click does not rename. Visibility stays outside undo/redo.
+  Double-click a group heading to rename it in place. Enter saves and Escape cancels. Eye double-click does not rename. Visibility stays outside undo/redo.
 - Ribbon Width/Height + Apply changes canvas boundaries without stretching.
   These fields keep your typed values when dragging canvas edge/corner handles,
   undoing or refreshing the UI. The bottom status readout shows actual dimensions.
@@ -155,13 +157,15 @@ Installer SHA-256 `2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394e
   Originals are preserved. Library removals do not affect inserted project objects.
 - AI Remove Background runs the bundled U2NetP model locally on CPU. The refinement
   panel allows canvas zoom, recoverable threshold adjustment, hard edges and
-  adjustable softness. Complex subjects may still need manual cleanup.
+  adjustable softness. Resized cutouts use area coverage on reduction and linear interpolation on enlargement. Binary masks retain hard edges. Confirmation keeps the cutout on a separate layer.
+  Complex subjects may still need manual cleanup.
+- Opening a PNG from Windows uses its file name and folder for the session. In Settings, dropped images have independent name and folder options. The name is enabled by default. The folder is opt-in. Restart to return to the saved output folder.
 - Quick Save remembers its output folder independently of asset imports. Blue Save numbers filename collisions. Red Replace overwrites the named file in that folder. PNG/WebP follow the transparency export setting; JPEG/BMP use a white matte.
   Copy preserves original selected colors and uses Color 2 to matte genuine alpha
   for applications such as MS Paint. Save **.paintplus** for editable layers,
   source images, text, shape geometry and groups.
 
-[Release notes and editing changes](docs/RELEASE-1.0.11.md) ·
+[Release notes and editing changes](docs/RELEASE-1.0.12.md) ·
 [Known limitations](docs/LIMITATIONS.md) · [Test evidence](docs/TESTING.md)
 
 The toolbar icons are original refined SVGs and the painters palette logo is generated

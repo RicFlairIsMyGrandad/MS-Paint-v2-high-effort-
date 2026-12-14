@@ -1,4 +1,4 @@
-# Remaining limitations — 1.0.11
+# Remaining limitations — 1.0.12
 
 These are differences or unverified areas, rather than completed acceptance claims.
 
@@ -21,7 +21,7 @@ These are differences or unverified areas, rather than completed acceptance clai
   backgrounds, hair and overlapping subjects can still need manual cleanup.
   No manual mask painting or GPU inference is implemented. The confidence mask
   is retained during the refinement session, not stored in .paintplus files for
-  later reopening; the resulting pixels are stored.
+  later reopening. The resulting pixels are stored. Resizing a binary mask can lose fine details below half a destination pixel of coverage. Softened masks retain fractional alpha. Very large cutout previews over the filter memory budget use nearest-neighbour sampling.
 - **Paint fidelity:** Round brush bodies and pencil pixels are tested, but no
   pixel-for-pixel comparison with mspaint.exe covers every brush or shape.
   Calligraphy, spray, oil, crayon, marker and watercolor remain approximations.
@@ -91,6 +91,7 @@ original artwork; it is not a screenshot mockup.
   No feathering, antialiased selection edges, Refine Edge, subject recognition or
   separate saved wand masks are implemented. A confirmed area edit stores its
   pixel result; an unchanged cancelled selection restores the original objects.
+  Live tolerance updates affect the last wand click before moving, transforming or inverting the mask. Earlier areas keep the tolerance used when added.
   Sample all layers determines the matching mask; lifted pixels still come from
   the active layer or selected group members, not from a merged copy of every layer.
 - **Transparent paint:** The checkerboard swatch clears alpha in raster Brush,
@@ -111,7 +112,7 @@ original artwork; it is not a screenshot mockup.
   automatic font training or a font-creation UI in this version. The font can be
   used in PaintPlus and installed separately from its TTF download.
 
-- **Mouse writing (1.0.11):** The dedicated tool uses the user's actual 95-character,
+- **Mouse writing (1.0.12):** The dedicated tool uses the user's actual 95-character,
   285-variant pixel sample set, independent of the earlier Grade Wobble outline
   approximation. Each box uses one colour/size. It does not infer connected word
   shapes or generate missing glyphs; missing characters are listed and displayed
