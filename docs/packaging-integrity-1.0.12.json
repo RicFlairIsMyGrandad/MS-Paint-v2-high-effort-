@@ -1,0 +1,27 @@
+{
+  "version": "1.0.12",
+  "sourceRevision": "ca2cfcfddfd5afc98ecfab782f09f2b901415b28",
+  "files": {
+    "PaintPlus-Setup-1.0.12-x64.exe": {
+      "bytes": 104554888,
+      "sha256": "3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882"
+    },
+    "PaintPlus-Portable-1.0.12-x64.exe": {
+      "bytes": 102522892,
+      "sha256": "e21058670d0d2a8670f346da6a6b43ca3bfd20eb05625c217fb7a5719a48a7b7"
+    }
+  },
+  "mouseLetteringCharacters": 95,
+  "mouseLetteringVariants": 285,
+  "userGlyphsInPackagedCode": true,
+  "mouseLetteringAtlasSha256": "7fe1521b8a7e806edc23ed2d29e84404c39268e34be3793ac03808f5ed29053e",
+  "setupArchiveIntegrity": true,
+  "portableArchiveIntegrity": true,
+  "portableInnerPayloadIntegrity": true,
+  "setupAndPortableAsarMatch": true,
+  "appAsarSha256": "bdfc9bc04390471af03b3f72c752a9dde6ea3930200af7e1039a0d8f111e0222",
+  "asarVersion": "1.0.12",
+  "bundledFontCount": 7,
+  "bundledModelSha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+  "handwritingFontSha256": "bab689d479d648744b5fc097a8e49a99e546b97e1d47da838d039b16b6c04a58"
+}

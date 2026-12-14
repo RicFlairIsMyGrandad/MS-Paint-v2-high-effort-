@@ -1,11 +1,11 @@
 {
-  "run": "49157749374",
-  "source": "bfd150eab5f0fa48d96b07c9161f611ab62254d3",
-  "url": "https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49157749374",
-  "version": "1.0.11",
+  "run": "49307300334",
+  "source": "ca2cfcfddfd5afc98ecfab782f09f2b901415b28",
+  "url": "https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49307300334",
+  "version": "1.0.12",
   "exactExecutableChecksums": {
-    "PaintPlus-Setup-1.0.11-x64.exe": "2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394ed2a",
-    "PaintPlus-Portable-1.0.11-x64.exe": "f6d4a7bcc4c53516e0e1533a1e52479158d19782fd506f7747ebbeab7f7b4929"
+    "PaintPlus-Setup-1.0.12-x64.exe": "3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882",
+    "PaintPlus-Portable-1.0.12-x64.exe": "e21058670d0d2a8670f346da6a6b43ca3bfd20eb05625c217fb7a5719a48a7b7"
   },
   "runners": [
     {
@@ -13,28 +13,28 @@
       "os": "Windows Server 2022 Datacenter",
       "release": "10.0.20348",
       "corePassed": 162,
-      "uiPassed": 186,
+      "uiPassed": 191,
       "installedPackagedChecksPassed": true,
       "portablePassed": true,
       "fontCatalogSource": "GDI",
       "fontCatalogCount": 126,
       "shortcutsAndAssociationPassed": true,
       "uninstallPreservedProject": true,
-      "evidenceBranch": "windows-evidence-49157749374-windows-2022"
+      "evidenceBranch": "windows-evidence-49307300334-windows-2022"
     },
     {
       "target": "windows-latest",
       "os": "Windows Server 2025 Datacenter",
       "release": "10.0.26100",
       "corePassed": 162,
-      "uiPassed": 186,
+      "uiPassed": 191,
       "installedPackagedChecksPassed": true,
       "portablePassed": true,
       "fontCatalogSource": "GDI",
       "fontCatalogCount": 144,
       "shortcutsAndAssociationPassed": true,
       "uninstallPreservedProject": true,
-      "evidenceBranch": "windows-evidence-49157749374-windows-latest"
+      "evidenceBranch": "windows-evidence-49307300334-windows-latest"
     }
   ]
 }

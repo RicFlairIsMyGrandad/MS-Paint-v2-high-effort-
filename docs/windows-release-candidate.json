@@ -1,12 +1,12 @@
 {
-  "version": "1.0.11",
+  "version": "1.0.12",
   "source": "exact published candidate",
-  "ref": "paintplus-candidate-1.0.11",
-  "sourceRevision": "bfd150eab5f0fa48d96b07c9161f611ab62254d3",
-  "appSourceSha256": "35d503439ace10a19163db5e508398740d5f3ac3248277620a6bb6c805ba4bd9",
-  "appAsarSha256": "46117553b8a8ba17a88eeeb6179e629201cb8f7eab32038f1a0f0067d805b653",
+  "ref": "paintplus-candidate-1.0.12",
+  "sourceRevision": "ca2cfcfddfd5afc98ecfab782f09f2b901415b28",
+  "appSourceSha256": "3ad4a1f3530bfe0cc5c23c8ecdf16f1b8188a989174b241a0043127c0f94ca8d",
+  "appAsarSha256": "bdfc9bc04390471af03b3f72c752a9dde6ea3930200af7e1039a0d8f111e0222",
   "files": {
-    "PaintPlus-Setup-1.0.11-x64.exe": "2943c27121da5d7fb9bef1ad25a81a40f6e5f79e19a042895ac9d3a08394ed2a",
-    "PaintPlus-Portable-1.0.11-x64.exe": "f6d4a7bcc4c53516e0e1533a1e52479158d19782fd506f7747ebbeab7f7b4929"
+    "PaintPlus-Setup-1.0.12-x64.exe": "3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882",
+    "PaintPlus-Portable-1.0.12-x64.exe": "e21058670d0d2a8670f346da6a6b43ca3bfd20eb05625c217fb7a5719a48a7b7"
   }
 }
