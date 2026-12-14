@@ -1792,7 +1792,7 @@ body.fullscreen .titlebar {
 .brand { padding:0 9px;display:flex;align-items:center; }
 .brand img { display:block; }
 .font-picker { display:flex;align-items:center;gap:4px; }
-.font-picker select { width:165px;height:26px;padding:2px 5px;border-radius:2px; }
+
 #text-font-favorite { width:26px;height:26px;padding:3px; }
 #text-font-favorite.selected svg { fill:#ffcf3e;stroke:#a57618; }
 .inline-text-editor { border:0;outline:0!important;resize:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;color:transparent!important;background:transparent;cursor:text; }
@@ -1828,8 +1828,6 @@ body.fullscreen .titlebar {
 .speech-options { width:350px; min-width:350px; }
 .speech-options > div:not(.group-label) { flex-wrap:nowrap; }
 .speech-options input[type=number] { width:40px; }
-.bubble-shadow-controls { display:flex; gap:14px; margin-top:4px; align-items:center; }
-.bubble-shadow-controls input[type=number] { width:44px; }
 .speech-options .group-label { bottom:2px; }
 
 .layer-own-assets {display:flex;align-items:center;gap:6px;padding:10px 8px;font-size:11px;border-top:1px solid #d8e0ea;}
@@ -1999,13 +1997,21 @@ body.fullscreen .titlebar {
 .ribbon .text-font-group {width:255px;flex:0 0 255px}
 #preview-font {color:#1167b5;font:bold 17px Georgia}
 #font-sample {width:min(640px,70vw);background:white;color:#193450;padding:12px}
-#text-font,#text-font::picker(select) {appearance:base-select}
-#text-font::picker(select) {max-height:50vh;background:white}
-#text-font option {font-size:17px;padding:4px 10px}
+#text-font {width:165px;height:26px;padding:2px 6px;border:1px solid #c8cfd9;border-radius:3px;background:white;justify-content:space-between}
+#text-font span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#text-font:hover,#text-font[aria-expanded=true] {border-color:#4496dc}
+#font-options {width:min(310px,95vw);max-height:50vh;overflow-y:auto;overscroll-behavior:contain;z-index:1200;padding:3px;user-select:none}
+#font-options strong {display:block;padding:5px 8px;font-size:12px;color:#405972;background:#eff3f8}
+#font-options [role=option] {font-size:17px;line-height:1.35;padding:4px 10px;overflow-wrap:anywhere;cursor:default}
+#font-options [aria-selected=true] {background:#cae4ff}
+#font-options [role=option]:hover {background:#e2f1ff;box-shadow:inset 0 0 0 1px #8eb9f0}
 .ribbon .text-background-group {gap:2px;padding-top:0;justify-content:center}
-.ribbon .speech-options {width:345px;min-width:345px;flex:0 0 345px;justify-content:center;padding-top:0}
-.speech-options>div:first-child {display:grid!important;grid-template-columns:1fr 1fr}
-.speech-options label {justify-content:space-between}
+.ribbon .speech-options {width:324px;min-width:324px;flex:0 0 324px;justify-content:center;padding:0 8px}
+.speech-options > div:not(.group-label) {display:grid;grid-template-columns:142px 134px;justify-content:space-between;row-gap:5px}
+.speech-options > div > label {justify-content:flex-end;gap:6px}
+.speech-options .steps {flex:0 0 86px}
+.speech-options .steps input {padding:2px}
+.speech-options label:last-child {margin-top:4px}
 .speech-options label:has(input:disabled){opacity:.42;pointer-events:none}
 #flip-tail {background:#e5f1ff;border-radius:4px;padding:3px}
 .text-highlight {position:absolute;pointer-events:none;z-index:20}
@@ -2034,3 +2040,65 @@ body.fullscreen .titlebar {
 .ribbon .shapes-group {margin-left:auto;border-left:1px solid #d5e0ec}
 .drop-settings {display:flex;gap:16px;border:1px solid #becfe2;padding:10px;margin:9px 0}
 .drop-settings label {display:flex;align-items:center;gap:4px}
+
+
+/* Resize independently of the canvas and retain the same five visible shortcut rows. */
+.layers-panel {
+  container: layers / inline-size;
+  position:relative;
+  min-width:115px;
+  flex-shrink:0;
+  overflow:auto;
+  padding:0 7px 0 10px;
+}
+#layers-width-splitter {
+  position:absolute;
+  top:0;bottom:0;left:0;
+  width:6px;
+  cursor:ew-resize;
+  touch-action:none;
+  background:#edf0f4;
+  border-right:1px solid #d6dbe3;
+}
+#layers-width-splitter::after {
+  content:"";
+  position:absolute;top:calc(50% - 15px);left:1px;
+  width:3px;height:30px;border-radius:2px;background:#a5b6c8;
+}
+#layers-width-splitter:hover,#layers-width-splitter:focus-visible,#layers-width-splitter:active {background:#9cccff}
+.layer-group-header span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.shortcuts-panel>span {display:block;white-space:nowrap;height:16px;font-size:12px;line-height:16px}
+.shortcut-table {height:121px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@container layers (max-width: 230px) {
+  .layer-list {min-height:56px}
+  .layer-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px}
+  .layer-actions button {height:27px}
+  .layer-row {
+    grid-template-columns:20px minmax(0,1fr) 20px 20px;
+    grid-template-areas:"visibility thumb lock delete" "name name name name";
+    padding:3px 2px;gap:2px;
+  }
+  .layer-row.grouped-layer {margin-left:3px}
+  .layer-row .visibility {grid-area:visibility}
+  .layer-row img {grid-area:thumb;justify-self:center;width:min(34px,100%);height:30px}
+  .layer-row .lock-layer {grid-area:lock}
+  .layer-row .delete-layer-row {grid-area:delete}
+  .layer-row .layer-name {grid-area:name;padding:1px 3px;text-align:center}
+  .layer-own-assets,.layer-transparency {padding:2px;gap:4px;height:auto;flex-basis:auto;line-height:13px}
+  .layer-own-assets input,.layer-transparency input {flex-shrink:0}
+  .layer-extras button {flex:1;padding:3px 0;min-width:0;height:26px}
+  .layer-extras button span {display:none}
+  .layer-group-hint {max-height:58px;overflow-y:auto;padding:3px}
+  .shortcuts-panel strong {font-size:13px}
+  #shortcut-heading {display:block;font-size:0;line-height:16px}
+  #shortcut-heading::before {content:attr(data-compact);font-size:11px}
+  .shortcut-table {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:repeat(10,24px);
+    grid-auto-flow:row;
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  }
+  .shortcut-cell b {padding:4px}
+  .shortcut-cell span {padding-left:4px}
+  .shortcuts-panel .wide {font-size:11px;padding:2px;white-space:nowrap}
+}

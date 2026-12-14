@@ -17,6 +17,7 @@ import { foregroundPixels } from "./core/alpha.js";
 const defaultPrefs = {
   assetsOpen: true,
   layersOpen: true,
+  layersWidth: 0, // Zero keeps the responsive default until the divider is dragged.
   thumbSize: 96,
   assetList: false,
   category: "all",
@@ -318,6 +319,7 @@ export class PaintPlus {
       .classList.toggle("selected", this.activeColor === 2);
   }
   switchTab(tab) {
+    if(tab!=='text')this.textEditor?.hideFontMenu();
     const colors = document.querySelector('.colors-group');
     if (tab === 'text') document.querySelector('#text-color-slot').append(colors);
     else if(tab==='lettering')document.querySelector('#lettering-color-slot').append(colors);
@@ -442,11 +444,46 @@ export class PaintPlus {
     document.querySelector('#assets-panel').style.width = Math.max(180, Math.min(600, this.prefs.assetsWidth)) + 'px';
     document.querySelector('#categories').style.height = Math.max(65, Math.min(650, this.prefs.categoriesHeight)) + 'px';
     document.querySelector('#assets-width-splitter').classList.toggle('hidden', !this.prefs.assetsOpen);
+    this.applyLayersWidth(this.prefs.layersWidth);
     this.updateShortcutTable();
     this.editor.requestRender();
   }
+  applyLayersWidth(width) {
+    const panel=document.getElementById('layers-panel');
+    this.prefs.layersWidth=width===0?0:Math.round(Math.max(115,Math.min(420,width)));
+    panel.style.width=this.prefs.layersWidth?this.prefs.layersWidth+'px':'';
+  }
+  bindLayersWidth() {
+    const panel=document.getElementById('layers-panel');
+    const divider=document.getElementById('layers-width-splitter');
+    divider.setAttribute('aria-valuemin','115');
+    divider.setAttribute('aria-valuemax','420');
+    new ResizeObserver(()=>{
+      if(panel.offsetWidth)divider.setAttribute('aria-valuenow',panel.offsetWidth);
+    }).observe(panel);
+    divider.addEventListener('pointerdown',event=>{
+      if(event.button!==0)return;
+      event.preventDefault();
+      const start=event.clientX, width=panel.offsetWidth;
+      divider.setPointerCapture(event.pointerId);
+      divider.onpointermove=move=>this.applyLayersWidth(Math.max(1,width+start-move.clientX));
+      divider.onlostpointercapture=()=>{
+        divider.onpointermove=null;
+        this.savePrefs();
+      };
+    });
+    divider.addEventListener('dblclick',()=>{this.applyLayersWidth(0);this.savePrefs();});
+    divider.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.applyLayersWidth(event.key==='Home'?115:event.key==='End'?420:panel.offsetWidth+(event.key==='ArrowLeft'?10:-10));
+      this.savePrefs();
+    });
+  }
   updateShortcutTable() {
     const shifted=!!this.shiftShortcutsActive,mapping=shifted?this.prefs.shiftShortcuts:this.prefs.shortcuts;
+    document.getElementById('shortcut-heading').dataset.compact=shifted?'Shift + 0–9':'0–9 · Hold Shift';
     document.getElementById('shortcut-heading').textContent=shifted?'Shift + number shortcuts':'Number shortcuts · hold Shift for more';
     document.querySelector('#shortcut-table').innerHTML=mapping.map((action,i)=>`<div class="shortcut-cell" title="${this.escape(extraActions[action]||labels[action]||action)}"><b>${shifted?'⇧':''}${i}</b><span>${this.escape(extraActions[action]||labels[action]||action)}</span></div>`).join('');
   }
@@ -812,6 +849,7 @@ export class PaintPlus {
         this.doc.layers.splice(j, 0, ...this.doc.layers.splice(i, 1));
       });
     });
+    this.bindLayersWidth();
     for (const [id, property, axis, minimum, maximum] of [['assets-width-splitter', 'assetsWidth', 'clientX', 180, 600], ['asset-splitter', 'categoriesHeight', 'clientY', 65, 650]]) {
       const splitter = document.getElementById(id);
       splitter.addEventListener('pointerdown', event => {
@@ -850,6 +888,7 @@ export class PaintPlus {
       visibility.title=(layer.visible?'Hide':'Show')+' layer';visibility.setAttribute('aria-label',(layer.visible?'Hide ':'Show ')+layer.name);visibility.setAttribute('aria-pressed',String(layer.visible));
       lock.title=(layer.locked?'Unlock':'Lock')+' layer';lock.setAttribute('aria-label',(layer.locked?'Unlock ':'Lock ')+layer.name);
       remove.title='Delete layer';remove.setAttribute('aria-label','Delete '+layer.name);
+      row.querySelector('.layer-name').title=layer.name;
       row.querySelector('img').alt=layer.name+' thumbnail';if(!row.querySelector('.layer-name-input'))row.querySelector('.layer-name').innerHTML=this.escape(layer.name)+(layer.objects.some(object=>object.group)?'<span class="group-badge">▧</span>':'');
       ordered.push(row);
       rows.delete(layer.id);

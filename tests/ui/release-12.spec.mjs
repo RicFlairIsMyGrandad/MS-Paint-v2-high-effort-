@@ -49,7 +49,7 @@ test('font choice returns typing focus, sizes survive Enter and clicks use drawn
     await field.press('Enter');
     expect(await height()).toBeGreaterThan(small*2);
     if(size==='40'){
-      await page.selectOption('#text-font','PaintPlus Inter');
+      await page.locator('#text-font').click();await page.locator('#font-options').getByRole('option',{name:'PaintPlus Inter',exact:true}).click();
       await expect(page.locator('#text-content')).toBeFocused();
       await page.keyboard.type('X');
     }else{

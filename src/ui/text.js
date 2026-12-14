@@ -28,13 +28,13 @@ export class TextEditor {
     this.node.addEventListener('paste',event=>{event.preventDefault();this.insertPlainText(event.clipboardData.getData('text/plain'));});
     this.node.addEventListener('keydown',event=>{if(event.key==='Escape'||event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();event.stopPropagation();this.finish();}});
     document.addEventListener('selectionchange',()=>{if(this.active&&document.activeElement===this.node&&this.node.contains(window.getSelection()?.anchorNode)){this.captureSelection();this.syncControls();this.position();}});
-    for(const[id,property]of[['text-font','font'],['text-size','fontSize'],['text-bubble-width','bubbleWidth'],['text-padding-x','paddingX'],['text-padding-y','paddingY'],['text-line-gap','lineGap'],['text-shadow-offset','shadowOffset'],['text-tail-width','tailWidth'],['text-tail-position','tailPosition']])document.getElementById(id).addEventListener('input',event=>{
-      const value=property==='font'?event.target.value:Number(event.target.value);
-      if(property!=='font'&&(!event.target.value.trim()||!Number.isFinite(value)))return;
+    for(const[id,property]of[['text-size','fontSize'],['text-bubble-width','bubbleWidth'],['text-padding-x','paddingX'],['text-padding-y','paddingY'],['text-line-gap','lineGap'],['text-shadow-offset','shadowOffset'],['text-tail-width','tailWidth'],['text-tail-position','tailPosition']])document.getElementById(id).addEventListener('input',event=>{
+      const value=Number(event.target.value);
+      if(!event.target.value.trim()||!Number.isFinite(value))return;
       if(property==='fontSize')this.sizeNavigating=false;
       this.changeStyle({[property]:value});
     });
-    document.querySelector('#text-font').addEventListener('change',()=>this.focusText());
+    this.setupFontMenu();
     this.node.addEventListener('keydown',event=>{
       if(!this.active)return;
       this.caretHidden=false;
@@ -94,6 +94,8 @@ export class TextEditor {
     for(const button of document.querySelectorAll('button[data-text-style]')){button.addEventListener('pointerdown',event=>event.preventDefault());button.addEventListener('click',()=>{const key=button.dataset.textStyle;this.changeStyle({[key]:!this.properties[key]});});}
     document.getElementById('text-font-favorite').addEventListener('click',()=>{const font=document.getElementById('text-font').value;app.prefs.favoriteFonts=app.prefs.favoriteFonts.includes(font)?app.prefs.favoriteFonts.filter(value=>value!==font):[...app.prefs.favoriteFonts,font];app.savePrefs();this.populateFonts();this.syncControls();});
     document.addEventListener('pointerdown',event=>{
+      if(event.target.closest('#font-options,#text-font'))return;
+      this.hideFontMenu();
       if(this.active&&!event.target.closest('#text-content'))this.hideCaret();
       if(!event.target.closest('.font-size-combo,#text-size-options'))this.hideSizeMenu();
       if(!this.active||event.target.closest('#text-content,#text-ribbon,#text-size-options,.colors-group,#menu,#modal-root,.tabs'))return;
@@ -133,14 +135,98 @@ export class TextEditor {
     const run=this.active?textRuns(object).find(run=>{const match=index<offset+run.text.length;offset+=run.text.length;return match;}):null;
     const properties={...object,...run};if(properties.fontUnit!=='pt'){properties.fontSize=Math.round(properties.fontSize*72/96*100)/100;properties.fontUnit='pt';}return properties;
   }
-  populateFonts(){
-    const field=document.getElementById('text-font'),value=field.value||this.properties.font,favorites=this.app.prefs.favoriteFonts||[],fonts=[...new Set(['Grade Wobble',...this.systemFonts,...bundled.map(name=>'PaintPlus '+name),value,...favorites])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
-    field.replaceChildren();
-    for(const[label,list]of[['Favorites',favorites],['Available fonts',fonts.filter(font=>!favorites.includes(font))]]){
-      if(!list.length)continue;const group=document.createElement('optgroup');group.label=label;
-      for(const font of list){const option=document.createElement('option');option.style.fontFamily=JSON.stringify(font);option.value=font;option.textContent=font;group.append(option);}field.append(group);
+  setupFontMenu(){
+    const field=this.fontField=document.getElementById('text-font');
+    const menu=this.fontMenu=document.createElement('div');
+    menu.id='font-options';
+    menu.className='popup hidden';
+    menu.setAttribute('role','listbox');
+    menu.setAttribute('aria-label','Fonts');
+    document.body.append(menu);
+    // Keep the contenteditable selection, even if the same font is clicked twice.
+    field.addEventListener('pointerdown',event=>event.preventDefault());
+    field.addEventListener('click',()=>{
+      this.hideSizeMenu();
+      this.focusText();
+      if(!menu.classList.contains('hidden'))return this.hideFontMenu();
+      const rect=field.getBoundingClientRect();
+      menu.classList.remove('hidden');
+      menu.style.left=Math.max(0,Math.min(rect.left,innerWidth-menu.offsetWidth-5))+'px';
+      menu.style.top=rect.bottom+'px';
+      field.setAttribute('aria-expanded','true');
+      this.markFont();
+    });
+    menu.addEventListener('pointerdown',event=>{
+      if(event.target!==menu)event.preventDefault();
+    });
+    menu.addEventListener('focus',()=>this.focusText());
+    menu.addEventListener('click',event=>{
+      const option=event.target.closest('[role=option]');
+      if(!option)return;
+      this.hideFontMenu();
+      this.changeStyle({font:option.textContent});
+      this.focusText();
+    });
+    // The ribbon and canvas have their own wheel actions. Capture before either,
+    // including at both ends of the list and when the pointer leaves the list.
+    window.addEventListener('wheel',event=>{
+      if(menu.classList.contains('hidden'))return;
+      event.preventDefault();
+      event.stopPropagation();
+      const unit=event.deltaMode===1?30:event.deltaMode===2?menu.clientHeight:1;
+      menu.scrollTop+=event.deltaY*unit;
+    },{capture:true,passive:false});
+    window.addEventListener('keydown',event=>{
+      if(menu.classList.contains('hidden')||['Shift','Control','Alt','Meta'].includes(event.key))return;
+      this.hideFontMenu();
+      if(event.key==='Escape'){
+        event.preventDefault();
+        event.stopPropagation();
+        this.focusText();
+      }
+    },true);
+    window.addEventListener('blur',()=>this.hideFontMenu());
+    window.addEventListener('resize',()=>this.hideFontMenu());
+  }
+  hideFontMenu(){
+    this.fontMenu.classList.add('hidden');
+    this.fontField.setAttribute('aria-expanded','false');
+  }
+  markFont(){
+    const selected=this.fontMenu.querySelector('[aria-selected=true]');
+    selected?.setAttribute('aria-selected','false');
+    const option=this.fontOptions.get(this.fontField.value);
+    option?.setAttribute('aria-selected','true');
+    if(option){
+      // Align the first visible row to a whole option, with the current font in view.
+      const menu=this.fontMenu;
+      const top=Math.min(option.offsetTop-menu.clientHeight/2,menu.scrollHeight-menu.clientHeight);
+      const first=Array.from(menu.querySelectorAll('strong,[role=option]')).findLast(row=>row.offsetTop<=top);
+      menu.scrollTop=first?first.offsetTop-3:0;
     }
-    field.value=value;
+  }
+  populateFonts(){
+    const value=this.fontField.value||this.properties.font,favorites=this.app.prefs.favoriteFonts||[],fonts=[...new Set(['Grade Wobble',...this.systemFonts,...bundled.map(name=>'PaintPlus '+name),value,...favorites])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+    this.fontMenu.replaceChildren();
+    this.fontOptions=new Map();
+    for(const[label,list]of[['Favorites',favorites],['Available fonts',fonts.filter(font=>!favorites.includes(font))]]){
+      if(!list.length)continue;
+      const group=document.createElement('div'),heading=document.createElement('strong');
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label',label);
+      heading.textContent=label;
+      group.append(heading);
+      for(const font of list){
+        const option=document.createElement('div');
+        option.setAttribute('role','option');
+        option.style.fontFamily=JSON.stringify(font);
+        option.textContent=font;
+        this.fontOptions.set(font,option);
+        group.append(option);
+      }
+      this.fontMenu.append(group);
+    }
+    if(!this.fontMenu.classList.contains('hidden'))this.markFont();
   }
   captureSelection(){
     if(document.activeElement!==this.node)return this.selection;
@@ -285,7 +371,12 @@ export class TextEditor {
   }
   syncControls(){const props=this.typingStyle&&this.active&&this.selection.start===this.selection.end?{...this.properties,...this.typingStyle}:this.properties;
     const layout=textLayout(props);
-    for(const[id,key]of[['text-font','font'],['text-size','fontSize'],['text-bubble-width','bubbleWidth'],['text-padding-x','paddingX'],['text-padding-y','paddingY'],['text-line-gap','lineGap'],['text-shadow-offset','shadowOffset'],['text-tail-width','tailWidth'],['text-tail-position','tailPosition']]){const field=document.getElementById(id);if(document.activeElement!==field)field.value=key==='tailWidth'?layout.tail.width:key==='tailPosition'?layout.tail.left:(key==='paddingX'||key==='paddingY'?props[key]??props.padding??defaults[key]:props[key]??defaults[key]);}
+    const font=props.font||defaults.font;
+    if(this.fontField.value!==font){
+      this.fontField.value=this.fontField.title=this.fontField.firstElementChild.textContent=font;
+      if(!this.fontOptions.has(font))this.populateFonts();
+    }
+    for(const[id,key]of[['text-size','fontSize'],['text-bubble-width','bubbleWidth'],['text-padding-x','paddingX'],['text-padding-y','paddingY'],['text-line-gap','lineGap'],['text-shadow-offset','shadowOffset'],['text-tail-width','tailWidth'],['text-tail-position','tailPosition']]){const field=document.getElementById(id);if(document.activeElement!==field)field.value=key==='tailWidth'?layout.tail.width:key==='tailPosition'?layout.tail.left:(key==='paddingX'||key==='paddingY'?props[key]??props.padding??defaults[key]:props[key]??defaults[key]);}
     const backgroundMode=!props.opaque?'transparent':props.backgroundMode==='offwhite'?'white':'custom';
     for(const mode of ['transparent','white'])document.getElementById('text-background-'+mode).checked=mode===backgroundMode;
     document.querySelector('#flip-tail').disabled=!props.bubble;
@@ -338,7 +429,7 @@ export class TextEditor {
 
     }
   }
-  finish(commit=false){if(!this.active)return;this.hideSizeMenu();const doc=this.app.doc,object=this.object;this.objectId=null;this.typingStyle=null;this.highlight.classList.add('hidden');this.node.classList.add('hidden');this.node.blur();if(!object)return;
+  finish(commit=false){this.hideFontMenu();if(!this.active)return;this.hideSizeMenu();const doc=this.app.doc,object=this.object;this.objectId=null;this.typingStyle=null;this.highlight.classList.add('hidden');this.node.classList.add('hidden');this.node.blur();if(!object)return;
     if(!(object.text||'').trim()){if(this.creationBefore){doc.restore(this.creationBefore);doc.dirty=this.creationDirty;}else{doc.restore(this.before);doc.selected=[object.id];doc.deleteSelected();}}
     else if(this.modified||this.creationBefore){
       const before=this.creationBefore||this.before,previous=doc.history.undoStack.at(-1);

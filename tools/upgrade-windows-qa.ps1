@@ -7,8 +7,8 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 }
 $directory = Join-Path $env:LOCALAPPDATA 'Programs\PaintPlus'
 if (Test-Path $directory) { throw 'Upgrade fixture requires a clean profile.' }
-$old = (Resolve-Path 'downloads/PaintPlus-Setup-1.0.12-x64.exe').Path
-if ((Get-FileHash $old).Hash -ne '3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882') {
+$old = (Resolve-Path 'downloads/PaintPlus-Setup-1.0.13-x64.exe').Path
+if ((Get-FileHash $old).Hash -ne 'abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d5226364c') {
   throw 'Incorrect previous installer'
 }
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
@@ -123,4 +123,4 @@ if (!$wizard.WaitForExit(30000) -or $wizard.ExitCode -ne 0) { throw 'Graphical u
 if ((Get-FileHash $project).Hash -ne $projectHash) { throw 'Upgrade changed the user project' }
 if ((Get-Item $exe).VersionInfo.ProductVersion -notlike "$version*") { throw 'Wrong version after Retry' }
 if ((Get-FileHash $asar).Hash -eq $asarHash) { throw 'Upgrade did not replace app.asar' }
-Write-Host "Verified locked setup, interactive Retry and project preservation from 1.0.12 to $version"
+Write-Host "Verified locked setup, interactive Retry and project preservation from 1.0.13 to $version"

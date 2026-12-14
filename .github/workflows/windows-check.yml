@@ -92,7 +92,7 @@ jobs:
           }
           $association = (Get-Item 'Registry::HKEY_CURRENT_USER\Software\Classes\PaintPlus.Project\shell\open\command').GetValue('')
           if ($association -ne "`"$installedExe`" `"%1`"") { throw 'Incorrect project association command' }
-          @{ upgradeFrom = "1.0.12"; lockedInstallBlocked = $true; wizardRetry = $true; upgradePreservedProject = $true; setupExitCode = $setupProcess.ExitCode; payloadPresent = $true; desktopShortcut = $true; startMenuShortcut = $true; projectAssociationCommand = $true } | ConvertTo-Json | Out-File docs/windows-install-test-results.json
+          @{ upgradeFrom = "1.0.13"; lockedInstallBlocked = $true; wizardRetry = $true; upgradePreservedProject = $true; setupExitCode = $setupProcess.ExitCode; payloadPresent = $true; desktopShortcut = $true; startMenuShortcut = $true; projectAssociationCommand = $true } | ConvertTo-Json | Out-File docs/windows-install-test-results.json
           "PAINTPLUS_TEST_EXECUTABLE=$installedExe" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Packaged Windows startup, drawing, clipboard and AI
         shell: pwsh
