@@ -3,13 +3,13 @@
 A local Windows Paint-style editor with layers, assets, editable shapes and text,
 and offline background removal.
 
-**[Download PaintPlus 1.0.13 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.13-x64.exe)**
+**[Download PaintPlus 1.0.14 Setup for Windows](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Setup-1.0.14-x64.exe)**
 
-[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.13-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.13.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
+[Portable EXE](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Portable-1.0.14-x64.exe) · [Complete source ZIP](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Source-1.0.14.zip) · [Full source as TXT](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/raw/refs/heads/main/downloads/PaintPlus-Full-Source.txt)
 
-![Running PaintPlus editor with the optional shape shortcuts](docs/screenshots/shape-shortcuts.png)
+![Font list and narrow Layers panel in PaintPlus for Windows](docs/screenshots/packaged-windows-compact.png)
 
-[Shape shortcut picker](docs/screenshots/shape-picker.png) · [What's new in 1.0.13](docs/RELEASE-1.0.13.md)
+[Shape shortcut picker](docs/screenshots/shape-picker.png) · [What's new in 1.0.14](docs/RELEASE-1.0.14.md)
 
 ![Left and right speech tails drawn in PaintPlus](docs/screenshots/mirrored-tails.png)
 
@@ -18,7 +18,7 @@ and offline background removal.
 1. Save your work and close all PaintPlus windows. If the old installer shows
    **Error opening file for writing**, choose **Abort**. Skipping a file with
    **Ignore** can leave an incomplete installation.
-2. Run **PaintPlus-Setup-1.0.13-x64.exe** on 64-bit Windows 10 or 11.
+2. Run **PaintPlus-Setup-1.0.14-x64.exe** on 64-bit Windows 10 or 11.
    Choose the existing installation folder when upgrading. The executable is
    unsigned. You can compare the download with the SHA-256 checksum below.
 3. If Setup reports a locked file, close all PaintPlus windows and select **Retry**.
@@ -30,17 +30,18 @@ The portable EXE runs without installation. Both downloads include the AI model
 and runtime. There are no model downloads, online AI calls or telemetry. Uninstall
 preserves projects, source assets and user preferences.
 
-Version 1.0.13 includes the earlier blank-window startup fixes: software rendering
+Version 1.0.14 includes the earlier blank-window startup fixes: software rendering
 on Windows, ASAR-aware resource loading, correct script/WASM types, a visible
 startup error screen and diagnostics at `%APPDATA%\PaintPlus\startup.log`.
 The [Windows installation and file-opening checks](docs/TESTING.md) passed on Windows Server 2022 and 2025 using the exact installer above.
 
-Installer SHA-256 `abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d5226364c`
+Installer SHA-256 `136812ec246a85ea5727fbbadc2c1167d350e7e851335bc8563b9d5c74eeb186`
 
 ## Editing
 
 - Home puts the two selection tools and Text above four direct transforms. The gear next to Help opens Settings, including Rulers and Status bar.
-- Choose **Aa** to preview typed text. Use the minus and plus buttons beside font size to step through presets. **Flip tail** mirrors the entire curve and tip. Choosing a font returns typing to the canvas. Press Enter after typing a custom size. Dragging a box handle hides the caret until the next click inside or keystroke.
+- Choose **Aa** to preview typed text. Use the minus and plus buttons beside font size to step through presets. **Flip tail** mirrors the entire curve and tip. Click a font to apply it and keep typing. The wheel scrolls the open font list from anywhere in PaintPlus. Typing dismisses the list and inserts the letter in the current text box. Press Enter after typing a custom size. Dragging a box handle hides the caret until the next click inside or keystroke.
+- Drag the left edge of Layers to change its width. Double-click to reset. At narrow widths the buttons stack in two rows of three. Scroll over the shortcut list to see all ten entries.
 - The Shapes dropdown sits below the six tools. Its first row ends with both pointing hands. Click **+** beside Shapes to add two one-click shortcuts. Click a slot, choose its icon in the gallery, then choose the other icon and click Add column. Outline and Fill appear after Quick Save. Use **+** again to change them or remove the column.
 - Zoom uses only Paint's eleven fixed levels (12.5% through 800%). Image pixels
   stay sharp and selection handles keep a constant screen size. Top and side rulers
@@ -167,7 +168,7 @@ Installer SHA-256 `abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d52263
   for applications such as MS Paint. Save **.paintplus** for editable layers,
   source images, text, shape geometry and groups.
 
-[Release notes and editing changes](docs/RELEASE-1.0.13.md) ·
+[Release notes and editing changes](docs/RELEASE-1.0.14.md) ·
 [Known limitations](docs/LIMITATIONS.md) · [Test evidence](docs/TESTING.md)
 
 The toolbar icons are original refined SVGs and the painters palette logo is generated

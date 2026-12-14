@@ -1,14 +1,20 @@
-# PaintPlus 1.0.13 validation
+# PaintPlus 1.0.14 validation
 
 The release source is recorded in the versioned packaging integrity report. The test tools use real canvas pixels and application processes.
 
 ## Local checks
 
 - All 162 core tests passed. The core suite exercises raster editing, source alpha, resampling, selection geometry, history, text, file resources and lettering.
-- All 191 browser workflows passed with no skips or retries. Browser tests cover the editor in Chromium. The release-specific cases in tests/ui/release-11.spec.mjs include a red-to-blue background change with a half-alpha green edge. With a 20 × 20 source resized to 12 × 12, confirmation preserves the selected composite and leaves alpha 128. Changing the background to blue yields RGBA (0, 128, 127, 255). The same fixture run with the 1.0.10 editor modules from 2e3bdf5 instead stored an opaque (127, 128, 0, 255) pixel that stayed unchanged over blue. This deterministic fixture isolates post-inference compositing. The offline model runs separately in packaged QA.
+- All 195 browser workflows passed with no skips or retries. Browser tests cover the editor in Chromium. The release-specific cases in tests/ui/release-11.spec.mjs include a red-to-blue background change with a half-alpha green edge. With a 20 × 20 source resized to 12 × 12, confirmation preserves the selected composite and leaves alpha 128. Changing the background to blue yields RGBA (0, 128, 127, 255). The same fixture run with the 1.0.10 editor modules from 2e3bdf5 instead stored an opaque (127, 128, 0, 255) pixel that stayed unchanged over blue. This deterministic fixture isolates post-inference compositing. The offline model runs separately in packaged QA.
 - Other release cases cover group naming and file input, first-insertion transparency, palette buttons, preset font sizes, mixed-size text, mirrored tails, the compact ribbon, scrolled paste expansion, stationary canvas preview and direct transforms. The palette test writes the tenth custom slot, checks primary and secondary paint choices and verifies exact Off-white and Chr Key RGB values.
 - The packaged Linux app ran from a copied installation in a path containing spaces and Unicode. It reported no renderer errors or external HTTP requests. The screenshots in docs/screenshots/packaged-linux.png and docs/screenshots/shape-shortcuts.png show the standard and expanded tool grids. A separate restart with the same profile confirmed that both pinned shapes returned.
 - The original sample atlas remains unchanged. Its SHA-256 is `7fe1521b8a7e806edc23ed2d29e84404c39268e34be3793ac03808f5ed29053e`.
+
+## Editor regression cases for 1.0.14
+
+The four cases in `tests/ui/release-14.spec.mjs` exercise font selection by mouse, typing before and after a choice, repeated selection of the same font, Escape, wheel routing across the editor and toolbar, and the alignment of the five number controls. A drag test halves the panel width and checks the six button positions, five-row viewport, ten entries, Shift shortcuts, saved width, minimum width and double-click reset.
+
+The packaged app check drags the divider, scrolls the compact list, types with the font menu open, scrolls from the tab bar and chooses PaintPlus Lora. It checks the resulting text and the font of its final run. [Windows screenshot](screenshots/packaged-windows-compact.png)
 
 ## Editor regression cases from 1.0.12
 
@@ -33,17 +39,17 @@ tools/file-open-qa.mjs opens the packaged editor with a temporary profile. It us
 
 ## Installer checks
 
-The previous installer extracted files directly into the application directory. If Windows denied access to PaintPlus.exe, Setup could have already replaced both licence files. An active editor is one way to cause this. Permissions and other file locks can produce a similar message.
+Installers before 1.0.13 extracted files directly into the application directory. If Windows denied access to PaintPlus.exe, Setup could have already replaced both licence files. An active editor is one way to cause this. Permissions and other file locks can produce a similar message.
 
 The new installer checks the files it is about to replace with non-truncating write handles. The generated list covers all 76 packaged files and the uninstaller. A retry restarts the checks. The installer cannot bypass a folder permission restriction.
 
-The upgrade test in tools/upgrade-windows-qa.ps1 starts with the published 1.0.12 installer and a copy of SpeechExample.paintplus. It opens the installed editor, checks that a blocked silent upgrade returns 32 and compares the installed executable, application archive and first licence file with their original state. The interactive test checks the Retry prompt, closes the old editor normally, holds a second lock on app.asar, retries, releases the lock and finishes the wizard. It checks the new executable version and the original project checksum before a silent reinstall.
+The upgrade test in tools/upgrade-windows-qa.ps1 starts with the published 1.0.13 installer and a copy of SpeechExample.paintplus. It opens the installed editor, checks that a blocked silent upgrade returns 32 and compares the installed executable, application archive and first licence file with their original state. The interactive test checks the Retry prompt, closes the old editor normally, holds a second lock on app.asar, retries, releases the lock and finishes the wizard. It checks the new executable version and the original project checksum before a silent reinstall.
 
 ## Windows release checks
 
-[GitHub Actions run 49339574624](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49339574624) tested application revision `1565aaa402b27f090f0a235842127f7df26e7421` on Windows Server 2022 and 2025. Each runner passed 162 core tests and 191 UI tests. Both installed the release candidate, opened the image and project fixtures in the installed app, checked the shell registrations and shortcuts, ran the portable build and verified that uninstall preserved the project.
+[GitHub Actions run 49349253082](https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49349253082) tested application revision `332c52061d9d64451b1a9756f8596fdaec56f93c` on Windows Server 2022 and 2025. Each runner passed 162 core tests and 195 UI tests. Both installed the release candidate, opened the image and project fixtures in the installed app, checked the shell registrations and shortcuts, ran the portable build and verified that uninstall preserved the project.
 
-The 104,560,271-byte installer `PaintPlus-Setup-1.0.13-x64.exe` has SHA-256 `abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d5226364c`. The [evidence summary](windows-test-evidence.json) identifies the tested binaries and links to the run. The [package integrity report](packaging-integrity-1.0.13.json) covers the Setup and portable payloads.
+The 104,546,827-byte installer `PaintPlus-Setup-1.0.14-x64.exe` has SHA-256 `136812ec246a85ea5727fbbadc2c1167d350e7e851335bc8563b9d5c74eeb186`. The [evidence summary](windows-test-evidence.json) identifies the tested binaries and links to the run. The [package integrity report](packaging-integrity-1.0.14.json) covers the Setup and portable payloads.
 
 [Windows screenshot](screenshots/packaged-windows.png) · [Full ribbon with two shape shortcuts](screenshots/shape-shortcuts.png) · [Shape chooser](screenshots/shape-picker.png)
 

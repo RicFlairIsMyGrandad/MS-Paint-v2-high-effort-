@@ -1,4 +1,4 @@
-# Remaining limitations — 1.0.13
+# Remaining limitations — 1.0.14
 
 These are differences or unverified areas, rather than completed acceptance claims.
 
@@ -115,7 +115,7 @@ original artwork; it is not a screenshot mockup.
   automatic font training or a font-creation UI in this version. The font can be
   used in PaintPlus and installed separately from its TTF download.
 
-- **Mouse writing (1.0.13):** The dedicated tool uses the user's actual 95-character,
+- **Mouse writing (1.0.14):** The dedicated tool uses the user's actual 95-character,
   285-variant pixel sample set, independent of the earlier Grade Wobble outline
   approximation. Each box uses one colour/size. It does not infer connected word
   shapes or generate missing glyphs; missing characters are listed and displayed
