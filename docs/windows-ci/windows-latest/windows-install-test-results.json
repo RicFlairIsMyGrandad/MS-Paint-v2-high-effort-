@@ -1,7 +1,11 @@
 {
-  "setupExitCode": 0,
+  "upgradePreservedProject": true,
+  "upgradeFrom": "1.0.12",
+  "wizardRetry": true,
   "startMenuShortcut": true,
   "projectAssociationCommand": true,
+  "setupExitCode": 0,
+  "lockedInstallBlocked": true,
   "desktopShortcut": true,
   "payloadPresent": true,
   "sessionFolder": true,

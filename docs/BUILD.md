@@ -48,6 +48,13 @@ ELECTRON_BUILDER_CACHE=/workspace/.cache/electron-builder \
 installer, portable launcher, installed application and window use the PaintPlus
 icon. Shortcuts use `resources/icon.ico`. The `afterPack` hook updates the inner
 executable's icon and version resources using pinned JavaScript PE libraries.
+The same hook generates `release/upgrade-files.nsh` from the packaged Windows files.
+The custom NSIS script checks existing destinations for exclusive write access before extraction.
+If using `--prepackaged`, retain the matching generated include alongside the unpacked build.
+A blocked silent upgrade returns code 32. The hosted Windows test installs the prior release,
+holds the executable open, tests silent refusal, drives the wizard through Retry,
+checks an additional lock on app.asar and verifies that a saved project survives.
+
 Production signing is not configured. Add a certificate through a secure build
 system if releasing publicly; never commit certificate credentials.
 

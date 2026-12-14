@@ -1,11 +1,11 @@
 {
-  "run": "49307300334",
-  "source": "ca2cfcfddfd5afc98ecfab782f09f2b901415b28",
-  "url": "https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49307300334",
-  "version": "1.0.12",
+  "run": "49339574624",
+  "source": "1565aaa402b27f090f0a235842127f7df26e7421",
+  "url": "https://github.com/RicFlairIsMyGrandad/MS-Paint-v2-high-effort-/actions/runs/49339574624",
+  "version": "1.0.13",
   "exactExecutableChecksums": {
-    "PaintPlus-Setup-1.0.12-x64.exe": "3d6198d2e46e039bd6a0f3aeed9de8ec996bce9229f72cf53037734ef6c7e882",
-    "PaintPlus-Portable-1.0.12-x64.exe": "e21058670d0d2a8670f346da6a6b43ca3bfd20eb05625c217fb7a5719a48a7b7"
+    "PaintPlus-Setup-1.0.13-x64.exe": "abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d5226364c",
+    "PaintPlus-Portable-1.0.13-x64.exe": "370c2a531271c236e7ef9afa4e9a332f3d19329427eb59329ecf1fe1ae2eaaa6"
   },
   "runners": [
     {
@@ -20,7 +20,7 @@
       "fontCatalogCount": 126,
       "shortcutsAndAssociationPassed": true,
       "uninstallPreservedProject": true,
-      "evidenceBranch": "windows-evidence-49307300334-windows-2022"
+      "evidenceBranch": "windows-evidence-49339574624-windows-2022"
     },
     {
       "target": "windows-latest",
@@ -34,7 +34,7 @@
       "fontCatalogCount": 144,
       "shortcutsAndAssociationPassed": true,
       "uninstallPreservedProject": true,
-      "evidenceBranch": "windows-evidence-49307300334-windows-latest"
+      "evidenceBranch": "windows-evidence-49339574624-windows-latest"
     }
   ]
 }
