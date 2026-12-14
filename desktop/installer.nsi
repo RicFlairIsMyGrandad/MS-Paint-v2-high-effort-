@@ -73,7 +73,11 @@ Section "PaintPlus" SEC_MAIN
   DetailPrint "Checking whether PaintPlus can be updated..."
   checkUpgrade:
     StrCpy $4 ""
-    !include "${PROJECT_DIR}/release/upgrade-files.nsh"
+    !ifdef NSIS_WIN32_MAKENSIS
+      !include "${PROJECT_DIR}\release\upgrade-files.nsh"
+    !else
+      !include "${PROJECT_DIR}/release/upgrade-files.nsh"
+    !endif
     StrCmp $4 "retry" checkUpgrade
   ClearErrors
   SetOutPath "$INSTDIR"
