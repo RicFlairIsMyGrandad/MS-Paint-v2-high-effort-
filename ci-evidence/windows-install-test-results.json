@@ -1,0 +1,19 @@
+{
+  "projectAssociationCommand": true,
+  "lockedInstallBlocked": true,
+  "upgradeFrom": "1.0.13",
+  "wizardRetry": true,
+  "upgradePreservedProject": true,
+  "setupExitCode": 0,
+  "desktopShortcut": true,
+  "startMenuShortcut": true,
+  "payloadPresent": true,
+  "sessionFolder": true,
+  "dropFolder": true,
+  "pngOpenWithCommand": true,
+  "projectDialog": true,
+  "projectLaunch": true,
+  "pngLaunch": true,
+  "independentFolders": true,
+  "replace": true
+}
