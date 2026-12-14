@@ -1,0 +1,12 @@
+{
+  "version": "1.0.13",
+  "source": "exact published candidate",
+  "ref": "paintplus-candidate-1.0.13",
+  "sourceRevision": "1565aaa402b27f090f0a235842127f7df26e7421",
+  "appSourceSha256": "26d6e25da6e5e9521e873266930f5b231c89730e0bec9620957a029e0624bdff",
+  "appAsarSha256": "78b36007faaf36fd491f80cc73aeefc1a25f1b4ece8afe9063d1d0506a565add",
+  "files": {
+    "PaintPlus-Setup-1.0.13-x64.exe": "abee497cdc2e324e2e1c76761483dfed2db78e3fe0198ecf2dffee5d5226364c",
+    "PaintPlus-Portable-1.0.13-x64.exe": "370c2a531271c236e7ef9afa4e9a332f3d19329427eb59329ecf1fe1ae2eaaa6"
+  }
+}
