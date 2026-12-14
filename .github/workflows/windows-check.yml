@@ -18,6 +18,7 @@ on:
       - 'tools/portable-windows-qa.cjs'
       - 'tools/publish-windows-evidence.cjs'
       - 'tools/use-release-candidate.cjs'
+      - 'tools/upgrade-windows-qa.ps1'
       - 'tools/cloud-windows-builder.cjs'
       - 'package*.json'
       - 'vite.config.mjs'
@@ -72,11 +73,12 @@ jobs:
           exit $testExit
       - name: Use matching published release candidate when available
         run: node tools/use-release-candidate.cjs
-      - name: Install the actual setup silently
+      - name: Upgrade the running previous version and reinstall silently
         shell: pwsh
         run: |
           $paintVersion = (Get-Content package.json | ConvertFrom-Json).version
           $setupFile = (Resolve-Path "release/PaintPlus-Setup-$paintVersion-x64.exe").Path
+          ./tools/upgrade-windows-qa.ps1 -SetupFile $setupFile
           $setupProcess = Start-Process -FilePath $setupFile -ArgumentList '/S' -Wait -PassThru
           if ($setupProcess.ExitCode -ne 0) { throw "Setup failed: $($setupProcess.ExitCode)" }
           $installedExe = "$env:LOCALAPPDATA\Programs\PaintPlus\PaintPlus.exe"
@@ -90,7 +92,7 @@ jobs:
           }
           $association = (Get-Item 'Registry::HKEY_CURRENT_USER\Software\Classes\PaintPlus.Project\shell\open\command').GetValue('')
           if ($association -ne "`"$installedExe`" `"%1`"") { throw 'Incorrect project association command' }
-          @{ setupExitCode = $setupProcess.ExitCode; payloadPresent = $true; desktopShortcut = $true; startMenuShortcut = $true; projectAssociationCommand = $true } | ConvertTo-Json | Out-File docs/windows-install-test-results.json
+          @{ upgradeFrom = "1.0.12"; lockedInstallBlocked = $true; wizardRetry = $true; upgradePreservedProject = $true; setupExitCode = $setupProcess.ExitCode; payloadPresent = $true; desktopShortcut = $true; startMenuShortcut = $true; projectAssociationCommand = $true } | ConvertTo-Json | Out-File docs/windows-install-test-results.json
           "PAINTPLUS_TEST_EXECUTABLE=$installedExe" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Packaged Windows startup, drawing, clipboard and AI
         shell: pwsh

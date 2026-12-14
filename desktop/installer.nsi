@@ -10,12 +10,14 @@ InstallDir "$LOCALAPPDATA\Programs\PaintPlus"
 InstallDirRegKey HKCU "Software\PaintPlus" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
+AllowSkipFiles off
 ShowInstDetails show
 ShowUninstDetails show
 BrandingText "PaintPlus — your canvas, your computer"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\PaintPlus.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch PaintPlus"
+!define MUI_WELCOMEPAGE_TEXT "Setup will install PaintPlus on this computer.$\r$\n$\r$\nIf you are updating, save your work and close all PaintPlus windows before continuing.$\r$\n$\r$\nClick Next to continue."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -35,8 +37,45 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Probe the selected install location without creating, deleting or truncating
+; anything. Windows rejects a write handle to a running executable. Also check
+; the remaining payload in case a helper or another program still holds a file.
+Function CheckUpgradeFile
+  StrCmp $4 "retry" done
+  IfFileExists "$0" 0 done
+  StrCpy $3 0
+  retryFile:
+    ; GENERIC_WRITE, exclusive, OPEN_EXISTING
+    System::Call 'kernel32::CreateFileW(w r0, i 0x40000000, i 0, p 0, i 3, i 0, p 0) p.r1 ?e'
+    Pop $2
+    ${If} $1 != -1
+      System::Call 'kernel32::CloseHandle(p r1)'
+      Goto done
+    ${EndIf}
+    ; Electron child processes can outlive the last window briefly.
+    ${If} $3 < 10
+      IntOp $3 $3 + 1
+      Sleep 250
+      Goto retryFile
+    ${EndIf}
+    DetailPrint "Cannot update $0 (Windows error $2)."
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "PaintPlus Setup cannot update this file yet.$\r$\n$0$\r$\n$\r$\nSave your work, close every PaintPlus window, then click Retry.$\r$\n$\r$\nIf PaintPlus is already closed, restart Windows and run Setup again, or choose a folder you can write to.$\r$\n$\r$\nCancel leaves the installed files unchanged. (Windows error $2)" /SD IDCANCEL IDRETRY retryUpgrade
+    SetErrorLevel 32
+    Quit
+  retryUpgrade:
+    ; Restart the entire check, including any earlier files.
+    StrCpy $4 "retry"
+  done:
+FunctionEnd
+
 Section "PaintPlus" SEC_MAIN
   SetShellVarContext current
+  DetailPrint "Checking whether PaintPlus can be updated..."
+  checkUpgrade:
+    StrCpy $4 ""
+    !include "${PROJECT_DIR}/release/upgrade-files.nsh"
+    StrCmp $4 "retry" checkUpgrade
+  ClearErrors
   SetOutPath "$INSTDIR"
   !ifdef NSIS_WIN32_MAKENSIS
     File /r "${PROJECT_DIR}\release\win-unpacked\*"

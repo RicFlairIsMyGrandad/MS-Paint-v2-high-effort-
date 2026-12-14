@@ -19,5 +19,17 @@ async function brandExecutable(executable, iconFile, version) {
 module.exports = async context => {
   if(context.electronPlatformName!=='win32')return;
   await brandExecutable(path.join(context.appOutDir,context.packager.appInfo.productFilename+'.exe'),path.join(context.packager.projectDir,'assets/icon.ico'),context.packager.appInfo.version);
+  // Check exactly the paths Setup will overwrite, including builder-generated
+  // files added after this hook. Never probe arbitrary documents in the folder.
+  const files = new Set(['PaintPlus.exe', 'resources\\app.asar', 'Uninstall PaintPlus.exe',
+    'resources\\app-update.yml', 'resources\\elevate.exe']);
+  for (const file of fs.readdirSync(context.appOutDir, {recursive:true,withFileTypes:true})) {
+    if (!file.isFile()) continue;
+    const relative = path.relative(context.appOutDir,path.join(file.parentPath,file.name));
+    if (!/^[\w. /\\-]+$/.test(relative)) throw Error('Unsupported installer path: ' + relative);
+    files.add(relative.replaceAll('/', '\\'));
+  }
+  const lines = [...files].map(name=>'StrCpy $0 "$INSTDIR\\'+name+'"\nCall CheckUpgradeFile\n');
+  fs.writeFileSync(path.join(context.outDir, 'upgrade-files.nsh'),lines.join(''));
 };
 module.exports.brandExecutable=brandExecutable;
